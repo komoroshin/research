@@ -801,11 +801,13 @@
   }
   const entranceForCache = new WeakMap();
   function deliveryMarkers(st) {
+    const herd = st.goals?.win?.find(g => g.type === 'escort_herd');
+    if (herd) return [{ point: st.towns[herd.townId], label: 'Ворота для стада' }];
     const goal = st.goals?.win?.find(g => g.type === 'deliver_artifact');
     if (!goal) return [];
     const cache = st.objects[goal.objId];
     if (!cache) return [{ point: st.towns[goal.townId], label: 'Стартовый город' }];
-    const markers = [{ point: cache, label: 'Тайник с компасом' }];
+    const markers = [{ point: cache, label: 'Тайник · ' + AR.get(goal.art).name }];
     if (cache.z) {
       if (!entranceForCache.has(cache)) {
         const gates = Object.values(st.objects).filter(o => o.type === 'subter_gate' && !o.z);

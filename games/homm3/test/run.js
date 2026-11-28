@@ -927,6 +927,24 @@ test('Чёрная вода: победа требует всей операци
   assert.equal(st.winner, 0, 'возвращение сразу завершает миссию');
 });
 
+test('Бастион: кулон в подземелье, живое стадо должно войти в нужный город с Ивкой', () => {
+  const chapters = H3.Campaign.get('antler-bell').scenarios;
+  const cache = S.newGame(U.clone(chapters[2]));
+  assert.equal(cache.objects[cache.goals.win[0].objId].z, 1);
+  let st = S.newGame(U.clone(chapters[4]));
+  st = S.deserialize(S.serialize(st));
+  const g = st.goals.win[0], hero = st.heroes[g.heroId], town = st.towns[g.townId];
+  assert.equal(hero.tid, 'ivka');
+  assert.equal(st.objects[g.objId].townId, town.id);
+  hero.army = [{ cid: 'great_stag', n: 2 }, { cid: 'forest_king', n: 2 }];
+  town.owner = 0;
+  H3.Adventure.checkGoals(st); assert.equal(st.winner, null);
+  hero.army[0].n--;
+  H3.Adventure.enterOwnTown(st, hero, town); assert.equal(st.winner, null);
+  hero.army[0].n++;
+  H3.Adventure.enterOwnTown(st, hero, town); assert.equal(st.winner, 0);
+});
+
 test('кампании 4.4: хозяин земель, новые цели, бонус на выбор, сюжетные события', () => {
   const A = H3.Adventure;
   const base = { size: 'S', seed: 7, opponents: 1, difficulty: 'normal', faction: 'castle' };

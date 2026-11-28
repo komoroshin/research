@@ -112,6 +112,12 @@
         if (t) g.townId = t.id;
       }
       if (g.type === 'lose_town' && g.of === 'mine') { const t = Object.values(state.towns).find(x => x.owner === 0); if (t) g.townId = t.id; }
+      if (g.type === 'escort_herd') {
+        const town = state.towns[state.players[1].towns[0]];
+        g.townId = town.id;
+        g.objId = town.objId;
+        g.heroId = state.players[0].heroes[0];
+      }
       if (g.type === 'deliver_artifact') {
         g.townId = state.players[0].towns[0];
         g.courierId = state.players[0].heroes[0];
