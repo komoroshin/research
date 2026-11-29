@@ -76,6 +76,7 @@
     // стартовые герои
     for (const p of state.players) {
       const town = state.towns[p.towns[0]];
+      if (settings.capitalNames?.[p.id]) town.name = settings.capitalNames[p.id];
       let tid = p.id === 0 && settings.hero ? settings.hero : null;
       if (!tid) { const pool = HE.heroesOfFaction(p.faction).filter(h => !Object.values(state.heroes).some(x => x.tid === h.id)); tid = rng.pick(pool).id; }
       const hero = R.makeHero(state, tid, p.id, town.x, town.y, true);
