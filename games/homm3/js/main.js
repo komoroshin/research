@@ -128,7 +128,7 @@
       + '<div class="mver small muted">Версия ' + VERSION + ' · 13 фракций · 182 существа · гексовые бои · '
       + H3.Campaign.LIST.length + ' ' + U.plural(H3.Campaign.LIST.length, 'кампания', 'кампании', 'кампаний') + ' · квесты · редактор карт</div>';
     const on = (id, fn) => { const b = sh.body.querySelector('#' + id); if (b) b.onclick = () => { H3.Audio.play('click'); fn(); }; };
-    on('btnCont', () => { const st = load('auto'); if (st) start(st); else { UI.toast('Автосохранение не прочиталось', 'warn'); menu(); } });
+    on('btnCont', () => { const st = load('auto'); if (st) resumeGame(st); else { UI.toast('Автосохранение не прочиталось', 'warn'); menu(); } });
     on('btnNew', newGameForm); on('btnCamp', () => campaignForm()); on('btnMaps', mapsForm); on('btnLoad', loadDialog); on('btnSet', settingsDialog); on('btnHelp', help);
     startMenuArt(art);
   }
@@ -373,6 +373,23 @@
     let st;
     try { st = S.newGame(opts); } catch (e) { UI.alert('Ошибка', 'Не удалось создать карту: ' + UI.esc(e.message)); return; }
     start(st);
+  }
+  function resumeGame(st) {
+    const requested = location.hash === '#neela-wisdom';
+    const neela = requested && st.settings.campaign?.id === 'winter-bread' &&
+      S.heroesOf(st, 0).find(hero => hero.tid === 'neela');
+    if (neela) {
+      neela.skills.wisdom = 3;
+      const town = st.towns[neela.inTown];
+      if (town && town.owner === neela.owner) S.learnTownSpells(st, neela, town);
+    }
+    start(st);
+    if (neela) {
+      history.replaceState(null, '', location.pathname + location.search);
+      UI.toast('Нила получила экспертную мудрость.');
+    } else if (requested) {
+      UI.toast('Для этой ссылки загрузите партию «Хлеб до весны» с Нилой.', 'warn');
+    }
   }
   function start(st) {
     stopMenuArt(); UI.$('#menu').innerHTML = '';   // живая сцена меню не нужна в партии: её слои — несколько МБ памяти
@@ -716,7 +733,7 @@
   function loadDialog() {
     const rows = ['auto', 1, 2, 3].map(i => { const inf = slotInfo(i); return { id: String(i), label: i === 'auto' ? 'Автосохранение' : 'Слот ' + i, desc: inf ? S.dateStr(inf.day) + (inf.faction ? ', ' + F.get(inf.faction).name : '') : 'пусто', disabled: !inf }; });
     if (rows.every(r => r.disabled)) { UI.alert('Загрузить', 'Сохранений пока нет. Партия сохраняется сама при выходе в меню и при сворачивании игры; вручную — через меню в партии.'); return; }
-    UI.choose('Загрузить', 'Выберите сохранение:', rows).then(id => { if (!id) return; const st = load(id); if (st) start(st); });
+    UI.choose('Загрузить', 'Выберите сохранение:', rows).then(id => { if (!id) return; const st = load(id); if (st) resumeGame(st); });
   }
   function exportDialog() {
     if (!G.state) return;
