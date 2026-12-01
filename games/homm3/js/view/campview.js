@@ -105,7 +105,7 @@
   }
   function goalLines(sc) {
     const g = sc.goals || { win: [], lose: [] };
-    return { win: (g.win || []).map(goalText), lose: (g.lose || []).map(goalText) };
+    return { win: (g.win || []).map(x => x.capitalOf != null ? 'Захватить город ' + sc.capitalNames[x.capitalOf] : goalText(x)), lose: (g.lose || []).map(goalText) };
   }
 
   /* ---------- прогресс ---------- */

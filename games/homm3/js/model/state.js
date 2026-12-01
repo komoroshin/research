@@ -89,6 +89,13 @@
     }
     // цели сценария заданы шаблоном («вражеский город»), а id известны только
     // после генерации — разворачиваем их здесь
+    for (const [index, force] of (settings.defenders || []).entries()) {
+      const enemy = state.players[index + 1], town = state.towns[enemy.towns[0]];
+      for (const building of force.buildings) applyBonus(state, enemy.id, { kind: 'building', building });
+      for (const [cid, n] of force.garrison) R.addToArmy(town.garrison, cid, n);
+      for (const [cid, n] of force.army) R.addToArmy(state.heroes[enemy.heroes[0]].army, cid, n);
+      town.reservePower = R.armyPower(town.garrison, null);
+    }
     if (state.goals) resolveGoals(state);
     // герой, перенесённый из прошлого сценария кампании
     if (settings.carryHero) applyCarry(state, settings.carryHero, settings.carry);
@@ -108,6 +115,11 @@
   /** Развернуть шаблонные цели («of: enemy») в конкретные id. */
   function resolveGoals(state) {
     const pick = (g) => {
+      if (g.type === 'capture_town' && g.capitalOf != null) {
+        const town = state.towns[state.players[g.capitalOf].towns[0]];
+        g.townId = town.id;
+        g.objId = town.objId;
+      }
       if (g.type === 'capture_town' && g.of) {
         const t = Object.values(state.towns).find(x => g.of === 'enemy' ? x.owner > 0 : x.owner === 0);
         if (t) g.townId = t.id;
@@ -223,6 +235,19 @@
     if (mode === 'full') return src.map(s => ({ cid: s.cid, n: s.n }));
     const half = src.map(s => ({ cid: s.cid, n: Math.max(1, Math.ceil(s.n / 2)) }));
     half.sort((a, b) => R.armyPower([b], null) - R.armyPower([a], null));
+    if (mode === 'vanguard') {
+      // Узкий подъёмник: общий лимит на ранг, даже если герой разделил стек.
+      const limits = [0, 20, 14, 10, 7, 4, 2, 1], troops = [];
+      for (const stack of half) {
+        const tier = H3.Creatures.get(stack.cid).tier;
+        const n = Math.min(stack.n, limits[tier]);
+        if (!n) continue;
+        troops.push({ cid: stack.cid, n });
+        limits[tier] -= n;
+        if (troops.length === PART_STACKS) break;
+      }
+      return troops;
+    }
     return half.slice(0, PART_STACKS);
   }
   function applyCarry(state, carry, rules) {

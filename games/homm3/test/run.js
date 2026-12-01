@@ -945,6 +945,34 @@ test('Бастион: кулон в подземелье, живое стадо 
   H3.Adventure.enterOwnTown(st, hero, town); assert.equal(st.winner, 0);
 });
 
+test('Вольная соль: перенос ветеранов, готовые гарнизоны и три задачи финала', () => {
+  const chapters = H3.Campaign.get('salt-charter').scenarios;
+  assert.equal(chapters.length, 7);
+  const veteran = S.heroesOf(S.newGame(U.clone(chapters[5])), 0)[0];
+  veteran.army = [{ cid: 'red_dragon', n: 40 }, { cid: 'black_dragon', n: 50 }, { cid: 'scorpicore', n: 20 }];
+  const st = S.newGame({ ...U.clone(chapters[6]), carryHero: S.carryOf(veteran) });
+  const hero = S.heroesOf(st, 0)[0], [lift, gates, shield] = st.goals.win;
+  assert.equal(hero.army.filter(s => s && C.get(s.cid).tier === 7).reduce((n,s) => n+s.n, 0), 1);
+  assert.notEqual(lift.townId, gates.townId);
+  for (const g of [lift, gates]) {
+    const town = st.towns[g.townId];
+    assert.ok(town.buildings.castle && town.buildings.dwell_6);
+    assert.ok(R.armyPower(town.garrison, null) > 50000);
+    town.owner = 0;
+    H3.Adventure.checkGoals(st); assert.equal(st.winner, null);
+  }
+  const cache = st.objects[shield.objId];
+  assert.equal(cache.z, 1);
+  hero.inTown = null;
+  H3.Adventure.visit(st, hero, cache);
+  H3.Adventure.checkGoals(st); assert.equal(st.winner, null);
+  st.towns[gates.townId].owner = 2;
+  H3.Adventure.enterOwnTown(st, hero, st.towns[shield.townId]);
+  assert.equal(st.winner, null);
+  st.towns[gates.townId].owner = 0;
+  H3.Adventure.checkGoals(st); assert.equal(st.winner, 0);
+});
+
 test('кампании 4.4: хозяин земель, новые цели, бонус на выбор, сюжетные события', () => {
   const A = H3.Adventure;
   const base = { size: 'S', seed: 7, opponents: 1, difficulty: 'normal', faction: 'castle' };

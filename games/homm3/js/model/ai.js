@@ -253,7 +253,7 @@
   function recruitInTown(state, town, think) {
     const p = state.players[town.owner];
     const hero = town.visiting ? state.heroes[town.visiting] : null;
-    const reserve = garrisonReserve(state);
+    const reserve = Math.max(garrisonReserve(state), town.reservePower || 0);
     for (let t = 7; t >= 1; t--) {
       const upg = !!town.buildings['dwell_up_' + t];
       let n = R.maxRecruit(state, town, t, upg);
@@ -506,7 +506,7 @@
             const avail = tw.avail.reduce((a, n, i) => a + n * (tw.buildings['dwell_' + (i + 1)] ? C.aiValue(F.creaturesOf(tw.faction, i + 1)[0]) : 0), 0);
             let v = 0;
             if (role === 'main' && S.dayOfWeek(state.day) <= 2 && avail > my * 0.15) v = 6000;
-            const surplus = R.armyPower(tw.garrison, null) - garrisonReserve(state);
+            const surplus = R.armyPower(tw.garrison, null) - Math.max(garrisonReserve(state), tw.reservePower || 0);
             if (role === 'main' && surplus > Math.max(2000, my * 0.2) && !tw.visiting)
               v = Math.max(v, 6000 + Math.min(18000, surplus));
             if (!FLAGS.defend) {

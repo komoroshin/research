@@ -839,7 +839,12 @@
     if (!st.players[st.turn].isAI) {
       const targets = castleTargets(st);
       const town = targets.length === 1 ? targets[0] : targets.find(t => t.id === V.trackedCastle);
-      if (town) points.push({ point: town, label: castleLabel(town) });
+      for (const goal of st.goals?.win || []) {
+        if (goal.capitalOf == null) continue;
+        const target = st.towns[goal.townId];
+        if (target.owner !== 0) points.push({ point: target, label: target.name });
+      }
+      if (town && !points.some(p => p.point === town)) points.push({ point: town, label: castleLabel(town) });
     }
     if (!V.layer && st.levels[0].passForts) for (const t of Object.values(st.towns)) {
       if (t.pass && S.visible(st, st.turn, t.pass.x, t.pass.y, 0)) points.push({ point: t.pass, label: 'Перевал' });

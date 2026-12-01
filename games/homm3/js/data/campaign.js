@@ -1222,6 +1222,80 @@
         },
       ],
     },
+    {
+      id: 'salt-charter', name: 'Вольная соль', faction: 'dungeon', hero: 'alamar', carryProtagonist: true,
+      desc: 'Семь карт за Подземелье. Чернокнижник Аламар едет выкупить сестру из соляного рудника и узнаёт, почему отсюда уже десять лет никто не выходит на волю.',
+      prologue: 'Сестра Аламара, Рена, взяла серебро в долг, чтобы похоронить мужа. Она подписалась на два года работы под землёй. На третий год Аламар приехал за ней сам. Управляющий показал ему счёт за койку, лампу и соль, которую Рена рассыпала мимо тачки. Теперь она была должна больше, чем в день похорон.',
+      epilogue: 'Первый договор на свободной шахте Рена составила сама. Уместилась на одной странице. Когда новый рабочий перевернул лист и спросил, где остальное, она подала ему второй экземпляр. Его можно было забрать домой.',
+      scenarios: [
+        {
+          id: 'pay-window', name: 'Расчётное окно', size: 'M', seed: 96501, faction: 'dungeon', hero: 'alamar', foes: ['dungeon'], opponents: 1, difficulty: 'normal', sea: 'none',
+          capitalNames: ['Верхняя клеть', 'Расчётный двор'],
+          brief: 'Возьмите Расчётный двор и соберите у одного героя 32 троглодита, включая улучшенных. Аламар должен выжить до конца каждой главы.',
+          goals: { requireAll: true, win: [{ type: 'capture_town', capitalOf: 1 }, { type: 'army', cid: 'troglodyte', upgrade: 'infernal_troglodyte', n: 32 }], lose: [{ type: 'lose_hero', of: 'mine' }] },
+          story: { intro: [say(N, 'Рена привела брата к окну выдачи жалованья. Тридцать два шахтёра поставили рядом свои расчётные кружки. За целую смену кассир не опустил в них ни монеты.'), say('alamar', 'Соберите смену. Если вам опять скажут, что денег нет, пойдём вместе и попросим открыть кассу.')],
+            outro: [say(N, 'В кассе нашлись и деньги, и ведомости. Управляющий вёл две книги. По одной шахтёры задолжали владельцу копей. По другой сам владелец, лорд Варн, задолжал шахтёрам за десять лет. Рена забрала обе.')] },
+          bonus: [{ kind: 'creatures', cid: 'beholder', n: 4 }, { kind: 'building', building: 'hall_2' }, { kind: 'spell', spell: 'haste' }],
+        },
+        {
+          id: 'night-shift', name: 'Ночная смена', size: 'M', seed: 96502, faction: 'dungeon', hero: 'alamar', foes: ['stronghold'], opponents: 1, difficulty: 'hard', sea: 'none', carry: { army: 'vanguard' },
+          brief: 'Удерживайте четыре шахты одновременно и запасите 28 дерева для крепей. Между ярусами отряд едет на рудничном подъёмнике. Его вместимость указана в правилах переноса.',
+          goals: { requireAll: true, win: [{ type: 'flag_mines', n: 4 }, { type: 'gather', res: 'wood', amount: 28 }], lose: [{ type: 'lose_hero', of: 'mine' }] },
+          story: { intro: [say(N, 'Узнав про книги, Варн приказал прекратить подвоз крепёжного леса. На четырёх участках внизу ещё работала ночная смена. Без новых подпорок проводники отказывались спускаться.'), say('alamar', 'Книги подождут. Передай смене, что за ними идут. И пусть не жгут последние лампы зря.')],
+            outro: [say(N, 'Последнего рабочего подняли на носилках. Это был старый маркшейдер. Он помнил, что землю под рудником город сдавал Варну в аренду. В подлиннике договора оставили оттиск городского кольца. Если найти кольцо, суд примет обе книги.')] },
+          bonus: [{ kind: 'res', res: 'wood', amount: 5 }, { kind: 'creatures', cid: 'harpy_hag', n: 6 }, { kind: 'gold', amount: 3000 }],
+        },
+        {
+          id: 'archive', name: 'Кольцо землемера', size: 'M', seed: 96503, faction: 'dungeon', hero: 'alamar', foes: ['tower'], opponents: 1, difficulty: 'hard', sea: 'none', carry: { army: 'none' },
+          brief: 'С новым отрядом спуститесь к отмеченному тайнику. Аламар должен лично вернуть Кольцо колдовства в стартовый город за 35 дней.',
+          goals: { win: [{ type: 'deliver_artifact', art: 'ring_conjuring' }], lose: [{ type: 'lose_hero', of: 'mine' }, { type: 'lose_town', of: 'mine' }, { type: 'timeout', days: 35 }] },
+          story: { intro: [say(N, 'Рена отнесла книги городскому судье. Он назначил слушание через пять недель. Старый маркшейдер указал Аламару ход под сгоревшим архивом. Основной отряд остался на шахтах: по этому ходу люди могли идти только по одному.')],
+            outro: [say(N, 'Судья вдавил кольцо в тёплый воск и приложил слепок к договору. У обоих оттисков не хватало одного зубца. Суд признал книги подлинными и велел вернуть заработанное. Пристав поехал с решением к Варну. У заставы его взяли под стражу.')] },
+          bonus: [{ kind: 'creatures', cid: 'medusa', n: 5 }, { kind: 'artifact', art: 'boots_speed' }, { kind: 'spell', spell: 'lightning_bolt' }],
+        },
+        {
+          id: 'bailiff', name: 'Арестованный пристав', size: 'M', seed: 96504, faction: 'dungeon', hero: 'alamar', foes: ['stronghold'], opponents: 1, difficulty: 'hard', sea: 'none', carry: { army: 'vanguard' },
+          capitalNames: ['Дом проводников', 'Караульный двор'],
+          defenders: [{ buildings: ['citadel','dwell_4'], garrison: [['orc',22],['ogre',8]], army: [['wolf_rider',14]] }],
+          brief: 'Отбейте Караульный двор и победите начальника стражи, указанного в целях. На освобождение пристава есть 35 дней.',
+          goals: { requireAll: true, win: [{ type: 'capture_town', capitalOf: 1 }, { type: 'defeat_hero', of: 'enemy' }], lose: [{ type: 'lose_hero', of: 'mine' }, { type: 'timeout', days: 35 }] },
+          story: { intro: [say(N, 'Пристава заперли в Караульном дворе. Начальник стражи увёз судебную грамоту с собой. Чтобы исполнить решение, городу требовались и пристав, и бумага с подписью.'), say('alamar', 'Рена, как только откроем двор, пришли туда лекаря. Старик всю жизнь просидел за столом. Ему и одной ночи на камне хватит.')],
+            outro: [say(N, 'Пристав прочёл грамоту вслух у ворот. Жёны шахтёров слушали, пока он не дошёл до слова «наследники». Тогда из толпы вышла женщина. Её муж погиб в нижнем стволе. Тела не нашли, поэтому сына оставили работать за отца. Таких семей оказалось восемнадцать.')] },
+          bonus: [{ kind: 'creatures', cid: 'minotaur', n: 3 }, { kind: 'gold', amount: 4000 }, { kind: 'spell', spell: 'fireball' }],
+        },
+        {
+          id: 'lower-shaft', name: 'Восемнадцать семей', size: 'L', seed: 96505, faction: 'dungeon', hero: 'alamar', foes: ['necropolis','dungeon'], opponents: 2, difficulty: 'hard', sea: 'none', carry: { army: 'vanguard' },
+          brief: 'Расчистите нижний ствол: одолейте отмеченный отряд из 16 костяных драконов. Соберите у одного героя 12 минотавров для разбора завала. Короли минотавров тоже засчитываются.',
+          goals: { requireAll: true, win: [{ type: 'defeat_monster', cid: 'bone_dragon', n: 16 }, { type: 'army', cid: 'minotaur', upgrade: 'minotaur_king', n: 12 }], lose: [{ type: 'lose_hero', of: 'mine' }] },
+          story: { intro: [say(N, 'Варн запечатал нижний ствол после обвала. С тех пор над заброшенным входом гнездились костяные драконы. Рена попросила расчистить проход, чтобы семьи наконец могли похоронить своих.'), say('alamar', 'Я займусь драконами. Набери минотавров, которые работали на проходке. Только они знают, какие камни можно трогать.')],
+            outro: [say(N, 'Каждому погибшему вернули имя. Пристав вычеркнул наследственные долги и записал, сколько получит каждая семья. Оставалось взыскать деньги. Варн уже вывозил казну через старую таможню.')] },
+          bonus: [{ kind: 'building', building: 'hall_3' }, { kind: 'creatures', cid: 'evil_eye', n: 10 }, { kind: 'res', res: 'sulfur', amount: 8 }],
+        },
+        {
+          id: 'customs', name: 'Последняя пошлина', size: 'L', seed: 96506, faction: 'dungeon', hero: 'alamar', foes: ['dungeon','stronghold'], opponents: 2, difficulty: 'hard', sea: 'none', carry: { army: 'vanguard' },
+          capitalNames: ['Соляной двор', 'Старая таможня'],
+          defenders: [{ buildings: ['castle','dwell_5'], garrison: [['medusa_queen',20],['minotaur_king',12]], army: [['manticore',5]] }],
+          brief: 'За 49 дней возьмите Старую таможню и соберите 32 000 золота на первые выплаты. Пока обе цели не выполнены, таможню нужно удерживать.',
+          goals: { requireAll: true, win: [{ type: 'capture_town', capitalOf: 1 }, { type: 'gather', res: 'gold', amount: 32000 }], lose: [{ type: 'lose_hero', of: 'mine' }, { type: 'timeout', days: 49 }] },
+          story: { intro: [say(N, 'Купцы согласились отдать городу пошлину, которую прежде платили Варну. Для этого Аламару предстояло занять таможню: дважды платить за один груз никто не собирался.')],
+            outro: [say(N, 'Рена начала выдавать деньги в той самой кассе, где прежде стояли пустые кружки. К вечеру она досчиталась только до половины списка. Остальных Варн перевёл на дальние копи. Там было два выхода: шахтный подъёмник и грузовые ворота. У каждого стояла своя стража.')] },
+          bonus: [{ kind: 'creatures', cid: 'scorpicore', n: 3 }, { kind: 'building', building: 'hall_2' }, { kind: 'artifact', art: 'ring_vitality' }],
+        },
+        {
+          id: 'two-exits', name: 'Открыть обе двери', size: 'L', seed: 96507, faction: 'dungeon', hero: 'alamar', foes: ['dungeon','stronghold'], opponents: 2, difficulty: 'hard', sea: 'none', carry: { army: 'vanguard' },
+          capitalNames: ['Вольная слобода','Шахтный подъёмник','Грузовые ворота'],
+          defenders: [
+            { buildings: ['castle','hall_3','dwell_6'], garrison: [['medusa_queen',24],['minotaur_king',14],['black_dragon',4]], army: [['scorpicore',8],['evil_eye',20]] },
+            { buildings: ['castle','hall_3','dwell_6'], garrison: [['orc',40],['cyclops',14],['behemoth',5]], army: [['ogre',20],['wolf_rider',35]] },
+          ],
+          brief: 'Удерживайте одновременно Шахтный подъёмник и Грузовые ворота. Заберите в подземном тайнике Щит стража и лично верните его Аламаром в Вольную слободу. Потеря слободы означает поражение. Ветераны прибывают передовым отрядом, обе вражеские столицы уже укреплены.',
+          goals: { requireAll: true, win: [{ type: 'capture_town', capitalOf: 1 }, { type: 'capture_town', capitalOf: 2 }, { type: 'deliver_artifact', art: 'sentinel_shield' }], lose: [{ type: 'lose_hero', of: 'mine' }, { type: 'lose_town', of: 'mine' }] },
+          story: { intro: [say(N, 'На дальних копях уже пытались бежать. Кто-то крикнул, что ворота открыты, люди бросились к подъёмнику и попали в засаду. Теперь они соглашались выйти только за Реной.'), say('alamar', 'Я возьму оба выхода. Ты поведёшь людей в слободу. Скажи, как мне найти тех, кто остался в глубине.'), say(N, 'У проходчиков был свой знак: старый щит, куда выбивали имена спустившихся на смену. Последний рабочий выносил его наверх. Рена показала брату на плане, где висит щит.')],
+            outro: [say(N, 'У подъёмника Рена читала имена со щита, а пристав отмечал вышедших. Когда она дочитала до конца, Аламар перевернул щит. На обороте кто-то нацарапал ещё одно имя. Мальчишка из последней клети поднял руку. Его взяли в ученики вчера, а записать толком ещё не успели. Рена посадила его рядом с собой и выдала первую в его жизни плату за смену.')] },
+          bonus: [{ kind: 'building', building: 'hall_3' }, { kind: 'creatures', cid: 'medusa_queen', n: 8 }, { kind: 'spell', spell: 'resurrection' }],
+        },
+      ],
+    },
   ];
   const BY_ID = Object.create(null);
   LIST.forEach(c => { BY_ID[c.id] = c; });
@@ -1231,7 +1305,7 @@
     const r = H3.State ? H3.State.carryRules(sc && sc.carry) : Object.assign({ hero: true, army: 'part', arts: true, levelCap: 0 }, (sc && sc.carry) || {});
     if (!r.hero) return 'ничего: новый герой и новое войско';
     const parts = ['герой' + (r.levelCap ? ' (не выше ' + r.levelCap + ' уровня)' : '')];
-    parts.push(r.army === 'full' ? 'всё войско' : r.army === 'none' ? 'войско набирается заново' : 'половина войска');
+    parts.push(r.army === 'vanguard' ? 'до трёх отрядов, половина каждого с округлением вверх. Предел по рангам I–VII: 20 / 14 / 10 / 7 / 4 / 2 / 1' : r.army === 'full' ? 'всё войско' : r.army === 'none' ? 'войско набирается заново' : 'половина войска');
     parts.push(r.arts ? 'артефакты' : 'артефакты остаются в прошлом');
     return parts.join(', ');
   }
