@@ -318,7 +318,7 @@
     items.sort((a, b) => a.y - b.y);
     // тени отдельным проходом: иначе тень переднего объекта ложилась бы на уже нарисованного соседа
     for (const it of items) {
-      if (it.grove) { H3.GroveLab.shadow(ctx,it.grove); continue; }
+      if (it.grove) { H3.GroveLab.shadow(ctx,it.grove,st.day); continue; }
       if (it.relief) { H3.ReliefLab.shadow(ctx,it.relief,st.day); continue; }
       if (it.o) { const sp = objSprite(st, it.o); if (sp) castShadow(ctx, sp.name, sp.x, sp.y, 1); }
       else if (!it.h.boat) castShadow(ctx, 'hero_' + it.h.cls, it.px * TILE + 16, it.py * TILE + 30, 1, it.h.facing === 'l');

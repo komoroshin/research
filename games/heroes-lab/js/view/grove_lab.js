@@ -45,16 +45,45 @@ function collect(items,m,vis,x0,y0,x1,y1){
  else items.push({y:o.y+0.005,x:o.x,grove:o});
  }
 }
-function geom(o){const r=rects[o.i],w=o.w*scale,h=w*r[3]/r[2];return {r,w,h,x:o.x*TILE+16,y:o.y*TILE+30};}
-function shadow(ctx,o){
- const {w,x,y}=geom(o),r=w*(o.i<3?.34:.32);ctx.save();ctx.translate(x-r*.5,y-2);ctx.scale(1,.32);
- const g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(49,39,35,.44)');g.addColorStop(.6,'rgba(49,39,35,.22)');g.addColorStop(1,'rgba(49,39,35,0)');
- ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore();
+// The root contact plane is inside the illustration, not at the bottom of its decorative fringe.
+const rootY=[.91,.90,.88,.90,.91,.86], silhouettes=[];
+function geom(o){
+ const r=rects[o.i],w=o.w*scale,h=w*r[3]/r[2],ay=h*rootY[o.i];
+ return {r,w,h,ay,x:o.x*TILE+16,y:o.y*TILE+27};
+}
+function ellipseShadow(ctx,x,y,rx,ry,a){
+ ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
+ const g=ctx.createRadialGradient(0,0,0,0,0,rx);
+ g.addColorStop(0,'rgba(45,34,32,'+a+')');g.addColorStop(.45,'rgba(45,34,32,'+(a*.64)+')');g.addColorStop(1,'rgba(45,34,32,0)');
+ ctx.fillStyle=g;ctx.fillRect(-rx,-rx,2*rx,2*rx);ctx.restore();
+}
+function silhouette(i){
+ if(silhouettes[i])return silhouettes[i];
+ if(!sheet.complete||!sheet.naturalWidth)return null;
+ const r=rects[i],cv=document.createElement('canvas');cv.width=r[2];cv.height=r[3];
+ const c=cv.getContext('2d');c.drawImage(sheet,...r,0,0,r[2],r[3]);
+ c.globalCompositeOperation='source-in';c.fillStyle='#41343a';c.fillRect(0,0,cv.width,cv.height);
+ return silhouettes[i]=cv;
+}
+function shadow(ctx,o,day){
+ const {w,h,ay,x,y}=geom(o), tree=o.i<3;
+ const sun=H3.Terrain.sun(day),sil=silhouette(o.i);
+ if(sil&&sun&&tree){
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=sun.a*.82;
+  ctx.translate(x,y);ctx.transform(1,0,-sun.dx*.70,sun.k*.76,0,0);
+  if(o.flip)ctx.scale(-1,1);
+  ctx.drawImage(sil,-w/2,-ay,w,h);ctx.restore();
+ }
+ // Broad canopy shade, then concentrated ambient occlusion below the roots.
+ if(tree)ellipseShadow(ctx,x+sun.dx*h*.13,y-5,w*.53,w*.21,.24);
+ const rx=w*(o.i===2?.43:tree?.30:.40);
+ ellipseShadow(ctx,x,y+1,rx,rx*.36,tree?.61:.40);
+ ellipseShadow(ctx,x,y,rx*.57,rx*.21,tree?.48:.29);
 }
 function draw(ctx,o){
- if(!sheet.complete||!sheet.naturalWidth)return;const {r,w,h,x,y}=geom(o);
+ if(!sheet.complete||!sheet.naturalWidth)return;const {r,w,h,ay,x,y}=geom(o);
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(x,y);if(o.flip)ctx.scale(-1,1);
- ctx.drawImage(sheet,...r,-w/2,-h,w,h);ctx.restore();
+ ctx.drawImage(sheet,...r,-w/2,-ay,w,h);ctx.restore();
 }
 H3.GroveLab={active,claimed,makeMap,collect,draw,shadow,layout};
 })(window);
