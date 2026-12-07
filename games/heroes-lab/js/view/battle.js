@@ -861,7 +861,7 @@
     if (u.alive) T.castShadow(ctx, u.cid, x, y - 2, scale, u.side === 1, V.day, 0.8, 0.5);
     // активный отряд чуть приподнят над своей тенью — выделяется даже без кольца
     const act = V.curId === u.id && u.alive, up = act ? 3 * Math.min(1.6, kz()) : 0;
-    if (!(u.cid === 'dreadnought' && H3.DreadnoughtArt && H3.DreadnoughtArt.drawBattle(ctx,u,p,x,y-2-up,V.size*3.1,ts,u.side===1))) An.draw(ctx, u.cid, x, y - 2 - up, scale, u.side === 1, ao);
+    if (!(u.cid === 'dreadnought' && H3.DreadnoughtArt && H3.DreadnoughtArt.drawBattle(ctx,u,p,x,y-2-up,V.size*4.2,ts,u.side===1))) An.draw(ctx, u.cid, x, y - 2 - up, scale, u.side === 1, ao);
     if (p.flash > 0) { ctx.globalAlpha = Math.min(0.7, p.flash / 350); ctx.fillStyle = p.flashColor; ctx.beginPath(); ctx.arc(p.x, p.y, V.size * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     if (u.alive) {
       // численность — плашка в цвете игрока этой стороны; при отдалении не мельче ~11 точек экрана
