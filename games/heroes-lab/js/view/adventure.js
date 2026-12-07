@@ -80,15 +80,29 @@
     V.layer = z; V.pf = null; V.path = null; V.dirty = true;
     clampCam();
   }
+  const PL=H3.ProjectionLab;
+  const matrix=()=>PL.matrix(V.state,V.layer);
+  const projected=()=>{const p=matrix();return p[0]!==1||p[1]!==0||p[2]!==0||p[3]!==1;};
+  const project=(x,y)=>PL.point(matrix(),x,y);
+  const unproject=(x,y)=>PL.point(PL.inverse(matrix()),x,y);
+  function worldCorners(){return PL.corners(PL.inverse(matrix()),V.cam.x,V.cam.y,V.w/V.cam.z,V.h/V.cam.z);}
   function clampCam() {
     if (!V.state) return;
     const m = S.lvl(V.state, V.layer), z = V.cam.z;
+    if(projected()){
+      const [l,t,r,b]=PL.bounds(PL.corners(matrix(),0,0,m.w*TILE,m.h*TILE));
+      V.cam.x=U.clamp(V.cam.x,l,Math.max(l,r-V.w/z));V.cam.y=U.clamp(V.cam.y,t,Math.max(t,b-V.h/z));
+      // Keep the viewport centre inside the actual map polygon, not an empty corner of its bounding box.
+      const [wx,wy]=unproject(V.cam.x+V.w/z/2,V.cam.y+V.h/z/2);
+      const [px,py]=project(U.clamp(wx,0,m.w*TILE),U.clamp(wy,0,m.h*TILE));
+      V.cam.x=px-V.w/z/2;V.cam.y=py-V.h/z/2;return;
+    }
     const maxX = Math.max(0, m.w * TILE - V.w / z), maxY = Math.max(0, m.h * TILE - V.h / z);
     V.cam.x = U.clamp(V.cam.x, 0, maxX); V.cam.y = U.clamp(V.cam.y, 0, maxY);
   }
   /** Высота панелей HUD сверху и снизу: центрируем в видимой между ними части карты. */
   function pads() { const t = UI.$('#hudTop'), b = UI.$('#hudBottom'); return { top: t ? t.offsetHeight : 0, bottom: b ? b.offsetHeight : 0 }; }
-  function centerOn(tx, ty) { const p = pads(); V.cam.x = (tx + 0.5) * TILE - V.w / V.cam.z / 2; V.cam.y = (ty + 0.5) * TILE - (V.h - p.top - p.bottom) / V.cam.z / 2 - p.top / V.cam.z; clampCam(); V.dirty = true; }
+  function centerOn(tx, ty) { const p = pads(),[px,py]=project((tx+.5)*TILE,(ty+.5)*TILE); V.cam.x = px - V.w / V.cam.z / 2; V.cam.y = py - (V.h - p.top - p.bottom) / V.cam.z / 2 - p.top / V.cam.z; clampCam(); V.dirty = true; }
   function zoomAt(dir, px, py) {
     const levels = [1, 1.5, 2, 3]; let i = levels.indexOf(V.cam.z); if (i < 0) i = 1;
     i = U.clamp(i + dir, 0, levels.length - 1); const nz = levels[i]; if (nz === V.cam.z) return;
@@ -96,7 +110,7 @@
     V.cam.z = nz; V.cam.x = wx - px / nz; V.cam.y = wy - py / nz; clampCam(); V.dirty = true;
   }
   function tileAt(px, py) {
-    const x = Math.floor((V.cam.x + px / V.cam.z) / TILE), y = Math.floor((V.cam.y + py / V.cam.z) / TILE);
+    const [wx,wy]=unproject(V.cam.x+px/V.cam.z,V.cam.y+py/V.cam.z);const x=Math.floor(wx/TILE),y=Math.floor(wy/TILE);
     return S.inMap(V.state, x, y, V.layer) ? [x, y] : null;
   }
 
@@ -224,7 +238,7 @@
     });
   }
   function centerOnIfOut(tx, ty) {
-    const z = V.cam.z, px = (tx + 0.5) * TILE, py = (ty + 0.5) * TILE, p = pads();
+    const z = V.cam.z, [px,py]=project((tx+.5)*TILE,(ty+.5)*TILE), p = pads();
     const margin = 2 * TILE;
     if (px < V.cam.x + margin || px > V.cam.x + V.w / z - margin || py < V.cam.y + p.top / z + margin || py > V.cam.y + (V.h - p.bottom) / z - margin) centerOn(tx, ty);
   }
@@ -276,17 +290,20 @@
     const st = V.state, ctx = V.ctx, m = S.lvl(st, V.layer), z = V.cam.z, dpr = V.dpr;
     const me = st.turn, vis = st.players[me].vis[V.layer];
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V.canvas.width, V.canvas.height);
-    ctx.setTransform(z * dpr, 0, 0, z * dpr, -Math.round(V.cam.x * z * dpr), -Math.round(V.cam.y * z * dpr));
+    const pm=matrix(),angled=projected();
+    ctx.setTransform(z*dpr*pm[0],z*dpr*pm[1],z*dpr*pm[2],z*dpr*pm[3],-Math.round(V.cam.x*z*dpr),-Math.round(V.cam.y*z*dpr));
     ctx.imageSmoothingEnabled = false;
-    const x0 = Math.max(0, Math.floor(V.cam.x / TILE) - 1), y0 = Math.max(0, Math.floor(V.cam.y / TILE) - 2);
-    const x1 = Math.min(m.w - 1, Math.ceil((V.cam.x + V.w / z) / TILE) + 1), y1 = Math.min(m.h - 1, Math.ceil((V.cam.y + V.h / z) / TILE) + 2);
+    const [vl,vt,vr,vb]=PL.bounds(worldCorners());
+    const pad=angled?5:1;
+    const x0=Math.max(0,Math.floor(vl/TILE)-pad),y0=Math.max(0,Math.floor(vt/TILE)-pad-1);
+    const x1=Math.min(m.w-1,Math.ceil(vr/TILE)+pad),y1=Math.min(m.h-1,Math.ceil(vb/TILE)+pad+1);
     // Свет сцены для спрайтов: время суток плюс отсвет местности в центре экрана —
     // на снегу фигуры получают холодный подбой снизу, в лаве оранжевый. Ставит его только
     // карта: экран города лежит оверлеем поверх неё и рисуется тем же светом, а бой скрывает
     // карту целиком и ставит свой. Иначе два экрана дёргали бы свет туда-сюда каждый кадр.
     {
-      const cx = Math.max(0, Math.min(m.w - 1, Math.round((V.cam.x + V.w / z / 2) / TILE)));
-      const cy = Math.max(0, Math.min(m.h - 1, Math.round((V.cam.y + V.h / z / 2) / TILE)));
+      const [wx,wy]=unproject(V.cam.x+V.w/z/2,V.cam.y+V.h/z/2);
+      const cx=Math.max(0,Math.min(m.w-1,Math.round(wx/TILE))),cy=Math.max(0,Math.min(m.h-1,Math.round(wy/TILE)));
       // в глубокую зиму трава под снегом — и отсвет снизу снежный
       let bt = R.TERRAINS[m.terrain[cy * m.w + cx]]; const se = seasonOf(st);
       if (se && se.snow >= 0.85 && (bt === 'grass' || bt === 'dirt' || bt === 'rough')) bt = 'snow';
@@ -315,7 +332,8 @@
     for (const id in st.heroes) { const h = st.heroes[id]; if (h.dead || (h.z || 0) !== V.layer) continue; if (h.owner !== me && vis[h.y * m.w + h.x] !== 2) continue; if (h.inTown && h.owner !== me) continue; const [px, py] = heroDrawPos(h); if (px < x0 - 1 || px > x1 + 1 || py < y0 - 1 || py > y1 + 1) continue; items.push({ y: py + 0.01, x: px, h, px, py }); }
     if (!V.layer && H3.ReliefLab && H3.ReliefLab.active(st)) H3.ReliefLab.collect(items, m, vis, x0, y0, x1, y1);
     if (!V.layer && H3.GroveLab && H3.GroveLab.active(st)) H3.GroveLab.collect(items,m,vis,x0,y0,x1,y1);
-    items.sort((a, b) => a.y - b.y);
+    const depth=it=>project(it.x*TILE+16,it.y*TILE+30)[1];
+    items.sort((a,b)=>angled?depth(a)-depth(b):a.y-b.y);
     // тени отдельным проходом: иначе тень переднего объекта ложилась бы на уже нарисованного соседа
     for (const it of items) {
       if (it.grove) { H3.GroveLab.shadow(ctx,it.grove,st.day); continue; }
@@ -324,10 +342,14 @@
       else if (!it.h.boat) castShadow(ctx, 'hero_' + it.h.cls, it.px * TILE + 16, it.py * TILE + 30, 1, it.h.facing === 'l');
     }
     for (const it of items) {
+      if(angled){ctx.save();const a=it.grove||it.relief||it.o||it.h;
+        PL.upright(ctx,pm,(it.h?it.px:a.x)*TILE+16,(it.h?it.py:a.y)*TILE+(it.grove?27:it.relief?30:it.h?30:32));
+      }
       if (it.grove) H3.GroveLab.draw(ctx,it.grove);
       else if (it.relief) H3.ReliefLab.draw(ctx,it.relief);
       else if (it.o) drawObject(ctx, st, it.o, vis, ts);
       else drawHero(ctx, st, it.h, it.px, it.py, ts);
+      if(angled)ctx.restore();
     }
     if (LV) LV.drawAir(ctx, ts, V.layer);
     if (V.fx) V.fx.drawOver(ctx, 0, 0);
@@ -888,7 +910,8 @@
     }
     const z = V.cam.z;
     mctx.strokeStyle = '#fff'; mctx.lineWidth = 1;
-    mctx.strokeRect(V.cam.x / TILE * scale, V.cam.y / TILE * scale, V.w / z / TILE * scale, V.h / z / TILE * scale);
+    if(projected()){const ps=worldCorners();mctx.beginPath();ps.forEach(([x,y],i)=>{if(i)mctx.lineTo(x/TILE*scale,y/TILE*scale);else mctx.moveTo(x/TILE*scale,y/TILE*scale);});mctx.closePath();mctx.stroke();}
+    else mctx.strokeRect(V.cam.x / TILE * scale, V.cam.y / TILE * scale, V.w / z / TILE * scale, V.h / z / TILE * scale);
     drawDeliveryMarkers(mctx, st, scale, true);
   }
 
@@ -952,5 +975,5 @@
     V.dirty = true;
   }
 
-  H3.AdvView = { castleTargets, castleLabel, focusCastle, deliveryMarkers, init, setState, invalidate, resize, centerOn, setLayer, layerCanvas, animateMove, renderSidebar, previewPath, V, describe, drawFlag, drawObject, toggleMini, weatherOf };
+  H3.AdvView = { clampCam, castleTargets, castleLabel, focusCastle, deliveryMarkers, init, setState, invalidate, resize, centerOn, setLayer, layerCanvas, animateMove, renderSidebar, previewPath, V, describe, drawFlag, drawObject, toggleMini, weatherOf };
 })(typeof window !== 'undefined' ? window : globalThis);

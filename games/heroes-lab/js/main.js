@@ -6,7 +6,7 @@
   'use strict';
   const H3 = root.H3 || (root.H3 = {});
   const U = H3.U, R = H3.Rules, S = H3.State, A = H3.Adventure, C = H3.Creatures, F = H3.Factions, HE = H3.Heroes, O = H3.Objects, AR = H3.Artifacts, SK = H3.Skills, SP = H3.Spells, UI = H3.UI, Sp = H3.Sprites, AV = H3.AdvView, BV = H3.BattleView, TV = H3.TownView, HV = H3.HeroView, Bt = H3.Battle;
-  const VERSION = '4.4-lab.6';
+  const VERSION = '4.4-lab.7';
   /* Пауза: PAUSED = true убирает с первой страницы все кнопки — партию из интерфейса не запустить.
      Включая обратно, не забудь поднять версию здесь, в sw.js и в index.html: иначе телефон отдаст старый кеш.
      Отладочные прогоны не ломаются и на паузе: ?dev=1 открывает обычное меню (скрипты в dev/ его дописывают). */
@@ -813,7 +813,7 @@
     else if (k === '-') { AV.V.cam.z = Math.max(1, AV.V.cam.z - 0.5); AV.resize(); }
     else return;
     if (k.startsWith('arrow')) e.preventDefault();
-    const m = S.lvl(G.state, AV.V.layer); cam.x = U.clamp(cam.x, 0, Math.max(0, m.w * 32 - AV.V.w / cam.z)); cam.y = U.clamp(cam.y, 0, Math.max(0, m.h * 32 - AV.V.h / cam.z));
+    AV.clampCam();
   }
 
   /* ---------- запуск ---------- */
