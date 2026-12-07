@@ -188,7 +188,7 @@
       else if (obj.type === 'monster') { const c = C.get(obj.cid); const sel = H3.Game.selected(); let s = (obj.boss ? '<b class="red">Хозяин земель:</b> ' : '') + '<b>' + UI.esc(c.name) + '</b> — ' + (sel && R.skillLvl(sel, 'scouting') ? obj.n : UI.countWord(obj.n).toLowerCase()); if (sel) { const k = R.armyPower(sel.army, sel) / Math.max(1, H3.Adventure.monsterPower(obj)); s += '<br>' + (k >= 3 ? 'гораздо слабее вас' : k >= 1.5 ? 'слабее вас' : k >= 0.8 ? 'примерно равны' : k >= 0.4 ? 'сильнее вас' : 'гораздо сильнее вас'); } parts.push(s); }
       else if (obj.type === 'resource') parts.push('<b>' + UI.esc(O.RES_NAMES[obj.res]) + '</b>');
       else if (obj.type === 'artifact') parts.push('<b>' + UI.esc(AR.get(obj.art).name) + '</b><br><span class="muted">' + UI.esc(AR.get(obj.art).desc) + '</span>');
-      else if (obj.type === 'dwelling') { const c = C.get(obj.cid); parts.push('<b>' + (o.cid === 'dreadnought' ? 'Фабрика дредноутов' : 'Жилище: ' + UI.esc(c.name)) + '</b>' + (obj.owner === st.turn ? ' — доступно ' + obj.avail : '')); }
+      else if (obj.type === 'dwelling') { const c = C.get(obj.cid); parts.push('<b>' + (obj.cid === 'dreadnought' ? 'Фабрика дредноутов' : 'Жилище: ' + UI.esc(c.name)) + '</b>' + (obj.owner === st.turn ? ' — доступно ' + obj.avail : '')); }
       else if (!t.obstacle) { let s = '<b>' + UI.esc(t.name) + '</b>'; const qd = H3.Quest.describe(obj); if (qd) s += '<br><span class="muted">' + UI.esc(qd) + '</span>'; else if (t.desc) s += '<br><span class="muted">' + UI.esc(t.desc) + '</span>'; const sel = H3.Game.selected(); if (sel && obj.visited && obj.visited['h' + sel.id]) s += '<br><i>уже посещали</i>'; parts.push(s); }
       else parts.push('<b>' + UI.esc(t.name) + '</b>');
     }
