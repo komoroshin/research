@@ -355,7 +355,7 @@
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
         const obs = map.obs[y * map.w + x]; if (!obs) continue;
-        if (!z && H3.ReliefLab && H3.ReliefLab.active(state) && H3.ReliefLab.claimed(x,y)) continue;
+        if (!z && ((H3.ReliefLab && H3.ReliefLab.active(state) && H3.ReliefLab.claimed(x,y)) || (H3.GroveLab && H3.GroveLab.active(state) && H3.GroveLab.claimed(x,y)))) continue;
         const sp0 = H3.Terrain.obstacleSprite(T[map.terrain[y * map.w + x]], obs, x, y); if (!sp0) continue;
         // дерево по сезону: осенью желтеет и облетает, зимой в снегу, весной цветёт (H3.Season.tree)
         const sp = SE.id !== 'none' && H3.Season ? H3.Season.tree(sp0, SE, x, y, snowAt(x * TILE + 16, y * TILE + 28)) : sp0;
@@ -374,7 +374,7 @@
       paintBase(ctx, cx, cy);
       const t1 = performance.now();
       ctx.setTransform(RS, 0, 0, RS, -cx * CPX * RS, -cy * CPX * RS);
-      const lab = !z && H3.TerrainLab && H3.TerrainLab.active(state) && H3.TerrainLab.paint(ctx, map, cx * CH, cy * CH, CH);
+      const lab = !z && H3.TerrainLab && H3.TerrainLab.active(state) && H3.TerrainLab.paint(ctx, map, cx * CH, cy * CH, CH, !!(H3.GroveLab && H3.GroveLab.active(state)));
       if (!lab) paintDetails(ctx, cx, cy);
       paintRoads(ctx, cx, cy);
       const t2 = performance.now();

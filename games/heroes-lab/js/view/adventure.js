@@ -22,7 +22,7 @@
      Она же попадает в строку даты, чтобы игрок понимал, почему картинка изменилась. */
   const WEATHER = { clear: { name: '' }, rain: { name: 'Дождь' }, fog: { name: 'Туман' } };
   function weatherOf(st) {
-    if (!st || (H3.ReliefLab && H3.ReliefLab.active(st))) return 'clear';
+    if (!st || (H3.ReliefLab && H3.ReliefLab.active(st)) || (H3.GroveLab && H3.GroveLab.active(st))) return 'clear';
     const h = U.hashStr('weather:' + st.seed + ':' + Math.floor((st.day - 1) / 2)) % 100;
     return h < 22 ? 'rain' : h < 34 ? 'fog' : 'clear';
   }
@@ -314,15 +314,18 @@
     for (const id in st.objects) { const o = st.objects[id]; if ((o.z || 0) !== V.layer) continue; if (o.x < x0 - 2 || o.x > x1 + 2 || o.y < y0 || o.y > y1 + 2) continue; if (!vis[o.y * m.w + o.x]) continue; items.push({ y: o.y, x: o.x, o }); }
     for (const id in st.heroes) { const h = st.heroes[id]; if (h.dead || (h.z || 0) !== V.layer) continue; if (h.owner !== me && vis[h.y * m.w + h.x] !== 2) continue; if (h.inTown && h.owner !== me) continue; const [px, py] = heroDrawPos(h); if (px < x0 - 1 || px > x1 + 1 || py < y0 - 1 || py > y1 + 1) continue; items.push({ y: py + 0.01, x: px, h, px, py }); }
     if (!V.layer && H3.ReliefLab && H3.ReliefLab.active(st)) H3.ReliefLab.collect(items, m, vis, x0, y0, x1, y1);
+    if (!V.layer && H3.GroveLab && H3.GroveLab.active(st)) H3.GroveLab.collect(items,m,vis,x0,y0,x1,y1);
     items.sort((a, b) => a.y - b.y);
     // тени отдельным проходом: иначе тень переднего объекта ложилась бы на уже нарисованного соседа
     for (const it of items) {
+      if (it.grove) { H3.GroveLab.shadow(ctx,it.grove); continue; }
       if (it.relief) { H3.ReliefLab.shadow(ctx,it.relief,st.day); continue; }
       if (it.o) { const sp = objSprite(st, it.o); if (sp) castShadow(ctx, sp.name, sp.x, sp.y, 1); }
       else if (!it.h.boat) castShadow(ctx, 'hero_' + it.h.cls, it.px * TILE + 16, it.py * TILE + 30, 1, it.h.facing === 'l');
     }
     for (const it of items) {
-      if (it.relief) H3.ReliefLab.draw(ctx,it.relief);
+      if (it.grove) H3.GroveLab.draw(ctx,it.grove);
+      else if (it.relief) H3.ReliefLab.draw(ctx,it.relief);
       else if (it.o) drawObject(ctx, st, it.o, vis, ts);
       else drawHero(ctx, st, it.h, it.px, it.py, ts);
     }
