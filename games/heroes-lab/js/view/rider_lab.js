@@ -1,0 +1,60 @@
+(function(root){
+'use strict';
+const H3=root.H3, PL=H3.ProjectionLab, q=new URLSearchParams(location.search);
+const sheet=new Image();sheet.src='assets/heroes/rider-turnaround-v1.webp';
+// Atlas rectangles and manually estimated ground centres (mean of hoof positions).
+const frames=[
+ {r:[2,2,154,376],ax:77,ay:333},
+ {r:[160,2,304,373],ax:141,ay:330},
+ {r:[468,2,508,368],ax:228,ay:332},
+ {r:[980,2,278,376],ax:135,ay:325},
+ {r:[1262,2,167,373],ax:84,ay:332}
+];
+const size=Number(q.get('rscale')), k=[.10,.12,.145].includes(size)?size:.12;
+const last=new WeakMap(), silhouettes=[];
+function enabled(st,layer){return q.get('rider')==='1'&&!layer&&!!(H3.GroveLab&&H3.GroveLab.active(st||{}));}
+function ready(){return sheet.complete&&sheet.naturalWidth>0;}
+function active(st,layer,h){return enabled(st,layer)&&!h.boat&&ready();}
+function direction(m,dx,dy){
+ const [x,y]=PL.point(m,dx,dy);
+ return ((Math.round(Math.atan2(x,-y)/(Math.PI/4))%8)+8)%8;
+}
+function remember(h,origin,steps){
+ if(!steps.length)return;
+ const b=steps[steps.length-1],a=steps.length>1?steps[steps.length-2]:origin;
+ if(b[0]!==a[0]||b[1]!==a[1])last.set(h,[b[0]-a[0],b[1]-a[1]]);
+}
+function facing(h,a,m){
+ if(a&&a.hero.id===h.id&&a.steps.length){
+ const i=Math.min(a.i,a.steps.length-1),from=i===0?a.origin:a.steps[i-1],to=a.steps[i];
+ if(from&&(to[0]!==from[0]||to[1]!==from[1]))return direction(m,to[0]-from[0],to[1]-from[1]);
+ }
+ const v=last.get(h);return v?direction(m,...v):h.facing==='l'?5:3;
+}
+function geom(dir){
+ const i=dir<=4?dir:8-dir, f=frames[i];return {i,f,flip:dir>4,w:f.r[2]*k,h:f.r[3]*k,ax:f.ax*k,ay:f.ay*k};
+}
+function sil(i){
+ if(silhouettes[i])return silhouettes[i];
+ const f=frames[i],c=document.createElement('canvas');c.width=f.r[2];c.height=f.r[3];
+ const p=c.getContext('2d');p.drawImage(sheet,...f.r,0,0,c.width,c.height);p.globalCompositeOperation='source-in';p.fillStyle='#41343a';p.fillRect(0,0,c.width,c.height);return silhouettes[i]=c;
+}
+function shadow(ctx,x,y,dir,day,m){
+ const g=geom(dir),sun=H3.Terrain.sun(day);
+ ctx.save();PL.upright(ctx,m,x,y);
+ const rx=Math.max(9,g.w*.32),ry=5;
+ ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
+ const grad=ctx.createRadialGradient(0,0,0,0,0,rx);grad.addColorStop(0,'rgba(49,39,35,.48)');grad.addColorStop(1,'rgba(49,39,35,0)');
+ ctx.fillStyle=grad;ctx.fillRect(-rx,-rx,rx*2,rx*2);ctx.restore();
+ if(sun){ctx.save();ctx.translate(x,y);ctx.transform(1,0,-sun.dx*.55,sun.k*.55,0,0);ctx.globalAlpha=sun.a*.9;if(g.flip)ctx.scale(-1,1);ctx.drawImage(sil(g.i),-g.ax,-g.ay,g.w,g.h);ctx.restore();}
+ ctx.restore();
+}
+function draw(ctx,x,y,dir,color){
+ const g=geom(dir);ctx.save();ctx.translate(x,y);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ if(g.flip)ctx.scale(-1,1);
+ ctx.drawImage(sheet,...g.f.r,-g.ax,-g.ay,g.w,g.h);ctx.restore();
+ // Small ownership mark, separate from the character illustration.
+ ctx.save();ctx.fillStyle=color;ctx.strokeStyle='#4b3b2b';ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x,y+5,2.1,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+}
+H3.RiderLab={enabled,active,direction,remember,facing,geom,shadow,draw};
+})(window);

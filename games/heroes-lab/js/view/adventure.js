@@ -339,6 +339,7 @@
       if (it.grove) { H3.GroveLab.shadow(ctx,it.grove,st.day); continue; }
       if (it.relief) { H3.ReliefLab.shadow(ctx,it.relief,st.day); continue; }
       if (it.o) { const sp = objSprite(st, it.o); if (sp) castShadow(ctx, sp.name, sp.x, sp.y, 1); }
+      else if(H3.RiderLab&&H3.RiderLab.active(st,V.layer,it.h))H3.RiderLab.shadow(ctx,it.px*TILE+16,it.py*TILE+30,H3.RiderLab.facing(it.h,V.anim,pm),st.day,pm);
       else if (!it.h.boat) castShadow(ctx, 'hero_' + it.h.cls, it.px * TILE + 16, it.py * TILE + 30, 1, it.h.facing === 'l');
     }
     for (const it of items) {
@@ -793,6 +794,7 @@
   function drawHero(ctx, st, h, px, py, ts) {
     const color = st.players[h.owner].color;
     const x = px * TILE + 16, y = py * TILE + 30;
+    if(H3.RiderLab&&H3.RiderLab.active(st,V.layer,h)){H3.RiderLab.draw(ctx,x,y,H3.RiderLab.facing(h,V.anim,matrix()),color);return;}
     const walking = !!(V.anim && V.anim.hero.id === h.id);
     const ao = { t: ts, phase: An.phaseOf(h.id), dir: h.facing === 'l' ? -1 : 1, moving: walking, key: h.id, rate: An.rateOf('hero_' + h.cls) };
     // живая карта: скакун идёт не шагом, а скачкой; цикл короче на быстрой анимации
