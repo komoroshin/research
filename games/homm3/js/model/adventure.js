@@ -274,7 +274,7 @@
       case 'dwelling': {
         obj.owner = hero.owner;
         const c = C.get(obj.cid);
-        return Object.assign(base, { text: c.name + ': доступно ' + obj.avail + ' (по ' + resTxt(c.cost) + ' за каждого).', icon: c.id, kind: 'dwelling', choices: obj.avail > 0 ? [{ id: 'recruit', label: 'Нанять' }, { id: 'no', label: 'Уйти' }] : null });
+        return Object.assign(base, { title: obj.cid === 'dreadnought' ? 'Фабрика дредноутов' : base.title, text: c.name + ': доступно ' + obj.avail + ' (по ' + resTxt(c.cost) + ' за каждого).', icon: c.id, kind: 'dwelling', choices: obj.avail > 0 ? [{ id: 'recruit', label: 'Нанять' }, { id: 'no', label: 'Уйти' }] : null });
       }
       case 'learning_stone': {
         if (heroVisited(obj, hero)) return Object.assign(base, { text: 'Камень уже открыл вам свои знания.', toast: true });

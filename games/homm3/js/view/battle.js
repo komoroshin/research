@@ -92,7 +92,7 @@
       BH.warm(V.b.sides.filter(s => s.hero).map(s => ({ name: 'hero_' + s.hero.cls, tint: Sp.teamTint(st && s.hero.owner >= 0 && st.players[s.hero.owner] ? st.players[s.hero.owner].color : '#999') })), Sp.SCENE);
     }
     V.boxWH = bw + 'x' + bh;
-    for (const u of V.b.units) { const [x, y] = centerOf(u); V.pos[u.id] = { x, y, phase: An.phaseOf(u.id + ':' + u.cid) }; }
+    for (const u of V.b.units) { const [x, y] = centerOf(u); V.pos[u.id] = { x, y, phase: An.phaseOf(u.id + ':' + u.cid) }; if(u.cid==='dreadnought'&&H3.DreadnoughtArt)H3.DreadnoughtArt.preload(); }
     if (V.fx) V.fx.S.bounds = { w: V.worldW, h: V.ch };
     if (V.vfx) { V.vfx.S.bounds = { w: V.worldW, h: V.ch }; V.vfx.S.size = V.size; VFx.warm(V.size); }
     // облака над полем (под землёй неба нет)
@@ -307,6 +307,13 @@
     if (V.vfx) V.vfx.clear();
     r(res);
   }
+  async function dreadClip(u,name,duration,contact,at) {
+    const p=V.pos[u.id],ms=spd(duration);
+    if(!p||!ms||V.skip||!H3.DreadnoughtArt||!H3.DreadnoughtArt.ready(name)){if(contact)contact();return;}
+    p.raster={name,start:performance.now(),ms};
+    if(contact){await wait(ms*at);contact();await wait(ms*(1-at));}else await wait(ms);
+    if(name!=='death')p.raster=null;
+  }
   function focusUnit(u) { followUnit(u); }
   const wait = ms => new Promise(r => setTimeout(r, V.skip ? 0 : ms));
   const spd = ms => V.speed === 0 ? 0 : V.speed === 2 ? ms / 2 : ms;
@@ -322,13 +329,17 @@
         case 'move': {
           const u = b.units[e.unit]; const path = e.path;
           if (e.fly || e.back) { await tween(u, path[path.length - 1], spd(e.fly ? 260 : 200)); }
-          else for (const [x, y] of path) { await tween(u, [x, y], spd(70)); if (!V.skip) H3.Audio.play('step'); stepDust(u); }
+          else for (const [x, y] of path) { await tween(u, [x, y], spd(u.cid === 'dreadnought' ? 420 : 70)); if (!V.skip) H3.Audio.play('step'); stepDust(u); }
           break;
         }
         case 'hit': case 'shoot': case 'retaliate': {
           const a = b.units[e.unit], t = b.units[e.target]; if (!a || !t) break;
           if (e.t === 'shoot') { H3.Audio.play('shoot'); await shotFx(a, t); }
-          else { await lunge(a, t, spd(140)); H3.Audio.play('hit'); if (NEWFX) meleeFx(a, t); else hitFx(t, Bt.isBig(a)); if (Bt.isBig(a) && fxOn()) V.fx.shake(3, 160); }
+          else {
+            const impact = () => { H3.Audio.play('hit'); if (NEWFX) meleeFx(a, t); else hitFx(t, Bt.isBig(a)); if (Bt.isBig(a) && fxOn()) V.fx.shake(3, 160); };
+            if (a.cid === 'dreadnought' && H3.DreadnoughtArt && H3.DreadnoughtArt.ready('attack') && !V.skip && V.speed !== 0) await dreadClip(a, 'attack', 1200, impact, 11/24);
+            else { await lunge(a, t, spd(140)); impact(); }
+          }
           if (e.t === 'retaliate') log(unitName(a) + ' отвечает');
           break;
         }
@@ -341,15 +352,15 @@
           if (e.src === 'moat') { log(unitName(t) + ' застревает во рву: −' + e.dmg); if (fxOn()) { const r = unitRect(t); V.fx.burst(r.x, r.y, { n: 12, color: ['#4d7fe0', '#7fd9ea', '#fff'], speed: 70, ttl: 400, angle: -Math.PI / 2, spread: 1.6, size: 2 }); } }
           else if (e.src === 'tower') log('Башня бьёт ' + unitName(t) + ': −' + e.dmg);
           else log(unitName(t) + ': −' + e.dmg + (e.killed ? ', погибло ' + e.killed : ''));
-          shake(t); await wait(spd(180)); break;
+          shake(t); if (t.cid === 'dreadnought' && t.alive && H3.DreadnoughtArt && H3.DreadnoughtArt.ready('hit')) await dreadClip(t, 'hit', 700); else await wait(spd(180)); break;
         }
         case 'manaChannel': { log('Фамильяры перехватили ' + e.mana + ' маны'); break; }
         case 'tent': { const t = b.units[e.target]; if (t) { float(t, '+' + e.amount, '#7fe08a'); healFx(t); log('Палатка лечит ' + unitName(t) + ': +' + e.amount + ' HP'); } await wait(spd(220)); break; }
-        case 'death': { const u = b.units[e.unit]; H3.Audio.play('death'); log(unitName(u) + ' уничтожены'); const ms = deathFx(u); await fade(u, spd(ms || 420)); break; }
+        case 'death': { const u = b.units[e.unit]; H3.Audio.play('death'); log(unitName(u) + ' уничтожены'); if (u.cid === 'dreadnought' && H3.DreadnoughtArt && H3.DreadnoughtArt.ready('death') && V.speed !== 0 && !V.skip) { const p = V.pos[u.id]; p.fade = 1; await dreadClip(u, 'death', 2100); await fade(u, spd(240)); p.raster = null; } else { const ms = deathFx(u); await fade(u, spd(ms || 420)); } break; }
         case 'luck': { const u = b.units[e.unit]; float(u, 'Удача! ×2', '#9be07f'); H3.Audio.play('luck'); log(unitName(u) + ': удача — двойной урон'); if (fxOn()) { const r = unitRect(u); V.fx.rise(r.x, r.y, r.w, r.h, { n: 16, color: ['#f2d34c', '#fff', '#9be07f'], ttl: 600 }); } await wait(spd(250)); break; }
         case 'morale': { const u = b.units[e.unit]; float(u, e.good ? 'Мораль: доп. ход' : 'Мораль: замешательство', e.good ? '#9be07f' : '#ff8a6a'); H3.Audio.play('morale'); log(unitName(u) + (e.good ? ' воодушевлены — ещё один ход' : ' растеряны и пропускают ход')); if (fxOn()) { const r = unitRect(u); if (e.good) V.fx.rise(r.x, r.y, r.w, r.h, { n: 14, color: ['#f2d34c', '#ffe9a0'], ttl: 600 }); else V.fx.fall(r.x, r.y, r.w, r.h, { n: 10, color: ['#4b4d54', '#8b8d94'], ttl: 700 }); } await wait(spd(400)); break; }
         case 'wait': log(unitName(b.units[e.unit]) + ' ждут'); break;
-        case 'defend': log(unitName(b.units[e.unit]) + ' защищаются'); break;
+        case 'defend': { const u=b.units[e.unit]; log(unitName(u) + ' защищаются'); if(u.cid==='dreadnought') await dreadClip(u,'defend',1200); break; }
         case 'skip': log(unitName(b.units[e.unit]) + ' не могут действовать (' + ({ blind: 'ослеплены', petrify: 'окаменели', paralyze: 'парализованы' })[e.reason] + ')'); break;
         case 'spell': {
           const sp = SP.get(e.spell); const side = b.sides[e.side];
@@ -438,7 +449,7 @@
   function bloodColor(u) {
     const c = C.get(u.cid);
     if (C.isUndead(c)) return ['#3a2030', '#5a3050', '#7a4a6a'];
-    if (/golem|gargoyle|elemental|ballista|catapult|tent|cart|titan|giant/.test(u.cid)) return ['#8b8d94', '#c9c9cc', '#4b4d54'];
+    if (/dreadnought|golem|gargoyle|elemental|ballista|catapult|tent|cart|titan|giant/.test(u.cid)) return ['#8b8d94', '#c9c9cc', '#4b4d54'];
     if (/dragon|hydra|basilisk|wyvern|serpent|lizard|gorgon|troglodyte/.test(u.cid)) return ['#2d6b2a', '#5cb84a', '#1a4a1a'];
     return ['#c8332a', '#7a1a14', '#a02a20'];
   }
@@ -714,7 +725,7 @@
       if (f >= 1) { V.anims.splice(V.anims.indexOf(a), 1); if (a.fade) a.p.fade = 0; a.done(); }
     }
     for (const f of V.floats.slice()) { f.t += dt; if (f.t >= f.ms) { V.floats.splice(V.floats.indexOf(f), 1); if (f.done) f.done(); } }
-    for (const id in V.pos) { const p = V.pos[id]; if (p.shake > 0) p.shake -= dt; if (p.flash > 0) p.flash -= dt; }
+    for (const id in V.pos) { const p = V.pos[id]; if(p.moving) p.walkTime=(p.walkTime||0)+dt*(V.speed===2?2:1); if (p.shake > 0) p.shake -= dt; if (p.flash > 0) p.flash -= dt; }
     for (let i = 0; i < 2; i++) if (V.heroCast[i] > 0) V.heroCast[i] -= dt;
     if (V.endPose) V.endPose.t += dt;
     if (V.fx) { V.fx.update(dt); ambient(dt); }
@@ -850,7 +861,7 @@
     if (u.alive) T.castShadow(ctx, u.cid, x, y - 2, scale, u.side === 1, V.day, 0.8, 0.5);
     // активный отряд чуть приподнят над своей тенью — выделяется даже без кольца
     const act = V.curId === u.id && u.alive, up = act ? 3 * Math.min(1.6, kz()) : 0;
-    An.draw(ctx, u.cid, x, y - 2 - up, scale, u.side === 1, ao);
+    if (!(u.cid === 'dreadnought' && H3.DreadnoughtArt && H3.DreadnoughtArt.drawBattle(ctx,u,p,x,y-2-up,V.size*3.1,ts,u.side===1))) An.draw(ctx, u.cid, x, y - 2 - up, scale, u.side === 1, ao);
     if (p.flash > 0) { ctx.globalAlpha = Math.min(0.7, p.flash / 350); ctx.fillStyle = p.flashColor; ctx.beginPath(); ctx.arc(p.x, p.y, V.size * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     if (u.alive) {
       // численность — плашка в цвете игрока этой стороны; при отдалении не мельче ~11 точек экрана
