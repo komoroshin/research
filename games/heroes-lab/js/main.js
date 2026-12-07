@@ -6,7 +6,7 @@
   'use strict';
   const H3 = root.H3 || (root.H3 = {});
   const U = H3.U, R = H3.Rules, S = H3.State, A = H3.Adventure, C = H3.Creatures, F = H3.Factions, HE = H3.Heroes, O = H3.Objects, AR = H3.Artifacts, SK = H3.Skills, SP = H3.Spells, UI = H3.UI, Sp = H3.Sprites, AV = H3.AdvView, BV = H3.BattleView, TV = H3.TownView, HV = H3.HeroView, Bt = H3.Battle;
-  const VERSION = '4.4-lab.8';
+  const VERSION = '4.4-lab.9';
   /* Пауза: PAUSED = true убирает с первой страницы все кнопки — партию из интерфейса не запустить.
      Включая обратно, не забудь поднять версию здесь, в sw.js и в index.html: иначе телефон отдаст старый кеш.
      Отладочные прогоны не ломаются и на паузе: ?dev=1 открывает обычное меню (скрипты в dev/ его дописывают). */
@@ -434,7 +434,7 @@
       const origin = [hero.x, hero.y];
       if (path[0][0] < hero.x) hero.facing = 'l'; else if (path[0][0] > hero.x) hero.facing = 'r';
       const r = A.moveHero(st, hero, path);
-      if (r.steps.length) { AV.V.anim = null; const a = { hero, steps: r.steps, i: 0, t: 0, dur: settings().animSpeed === 0 ? 0 : settings().animSpeed === 2 ? 45 : 90, origin, resolve: null }; await new Promise(res => { a.resolve = res; if (a.dur === 0) { res(); return; } AV.V.anim = a; }); }
+      if (r.steps.length) { AV.V.anim = null; const a = { hero, steps: r.steps, i: 0, t: 0, dur: H3.RiderLab ? H3.RiderLab.moveDuration(st,AV.V.layer,hero,settings().animSpeed) : settings().animSpeed === 0 ? 0 : settings().animSpeed === 2 ? 45 : 90, origin, resolve: null }; await new Promise(res => { a.resolve = res; if (a.dur === 0) { res(); return; } AV.V.anim = a; }); }
       if(H3.RiderLab&&H3.RiderLab.enabled(st,AV.V.layer))H3.RiderLab.remember(hero,origin,r.steps);
       hero.facing = r.steps.length ? (r.steps[r.steps.length - 1][0] < origin[0] ? 'l' : r.steps[r.steps.length - 1][0] > origin[0] ? 'r' : hero.facing) : hero.facing;
       AV.invalidate(); refresh(false);
