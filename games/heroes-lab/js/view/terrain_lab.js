@@ -18,7 +18,7 @@ sheet.onload=()=>{
   loaded=true;
 };
 sheet.src='assets/terrain/terrain-v2.webp';
-function active(state){return state.settings&&state.settings.mapData&&state.settings.mapData.name===NAME;}
+function active(state){return state.settings&&state.settings.mapData&&(state.settings.mapData.name===NAME || (H3.ReliefLab && H3.ReliefLab.active(state)));}
 function paint(ctx,map,x0,y0,n){
   if(!loaded)return false;
   const T=H3.Rules.TERRAINS;
