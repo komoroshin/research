@@ -6,6 +6,7 @@ const walkSheet=new Image();walkSheet.src='assets/heroes/rider-walk-v1.webp';
 const seSheet=new Image();seSheet.src='assets/heroes/rider-walk-se-v1.webp';
 const neSheet=new Image();neSheet.src='assets/heroes/rider-walk-ne-v1.webp';
 const sSheet=new Image();sSheet.src='assets/heroes/rider-walk-s-v1.webp';
+const nSheet=new Image();nSheet.src='assets/heroes/rider-walk-n-v1.webp';
 const walkEnabled=()=>q.get('walk')==='1';
 // Atlas rectangles and manually estimated ground centres (mean of hoof positions).
 const frames=[
@@ -39,6 +40,7 @@ function facing(h,a,m){
 // Directional clip manifest: atlas, cell dimensions, scale, support anchors, frame order.
 const full=[0,1,2,3,4,5,6,7];
 const clips={
+ 0:{atlas:nSheet,cw:384,ch:384,scale:1.08,ax:192,ay:340,base:37,order:[0,1,2,3,4,5,6]},
  1:{atlas:neSheet,cw:362,ch:543,scale:.86,ax:165,ay:411,base:21,order:full},
  2:{atlas:walkSheet,cw:384,ch:384,scale:1.22,ax:[176.5,178,181,181,181,181,177,177],ay:312,base:5,order:[0,1,2,3,4,5,6]},
  3:{atlas:seSheet,cw:384,ch:384,scale:1.04,ax:[174,174,176,174,168,170,170,172],ay:328,base:13,order:full},
