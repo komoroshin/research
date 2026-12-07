@@ -3,6 +3,7 @@
 const H3=root.H3, PL=H3.ProjectionLab, q=new URLSearchParams(location.search);
 const sheet=new Image();sheet.src='assets/heroes/rider-turnaround-v1.webp';
 const walkSheet=new Image();walkSheet.src='assets/heroes/rider-walk-v1.webp';
+const seSheet=new Image();seSheet.src='assets/heroes/rider-walk-se-v1.webp';
 const walkEnabled=()=>q.get('walk')==='1';
 // Atlas rectangles and manually estimated ground centres (mean of hoof positions).
 const frames=[
@@ -35,8 +36,13 @@ function facing(h,a,m){
 }
 // The last drawn pose closely duplicates the first; omit it at the seam.
 const walkOrder=[0,1,2,3,4,5,6], headX=[176.5,178,181,181,181,181,177,177];
+const seOrder=[0,1,2,3,4,5,6,7];
+// Ground anchors: approximate centre of the animal's support polygon, not the lowest swinging hoof.
+const seX=[174,174,176,174,168,170,170,172],seY=[328,328,328,328,328,328,328,328];
+function walkAtlas(dir){return dir===2||dir===6?walkSheet:dir===3||dir===5?seSheet:null;}
 function walkFrame(h,a,m,dir){
- if(!walkEnabled()||!walkSheet.complete||!walkSheet.naturalWidth||!a||a.hero.id!==h.id||!a.steps.length||(dir!==2&&dir!==6))return null;
+ const atlas=walkAtlas(dir);
+ if(!walkEnabled()||!atlas||!atlas.complete||!atlas.naturalWidth||!a||a.hero.id!==h.id||!a.steps.length)return null;
  let distance=0;
  const i=Math.min(a.i,a.steps.length-1);
  for(let j=0;j<=i;j++){
@@ -45,13 +51,18 @@ function walkFrame(h,a,m,dir){
    distance+=Math.hypot(...d)*(j<i?1:Math.max(0,Math.min(1,a.t/a.dur)));
  }
  const stride=32*(k/.145);
- return walkOrder[Math.floor(distance/stride*walkOrder.length)%walkOrder.length];
+ const order=dir===3||dir===5?seOrder:walkOrder;
+ return order[Math.floor(distance/stride*order.length)%order.length];
 }
 function moveDuration(st,layer,h,speed){
  if(!speed)return 0;
  return enabled(st,layer)&&walkEnabled()&&!h.boat?(speed===2?350:700):(speed===2?45:90);
 }
 function geom(dir,frame=null){
+ if(frame!==null&&(dir===3||dir===5)){
+   const sc=k*1.04,f={r:[(frame%4)*384,Math.floor(frame/4)*384,384,384]};
+   return {i:13+frame,f,flip:dir===5,w:384*sc,h:384*sc,ax:seX[frame]*sc,ay:seY[frame]*sc,walk:true,atlas:seSheet};
+ }
  if(frame!==null&&(dir===2||dir===6)){
    const sc=k*1.22,f={r:[(frame%4)*384,Math.floor(frame/4)*384,384,384]};
    return {i:5+frame,f,flip:dir===6,w:384*sc,h:384*sc,ax:headX[frame]*sc,ay:312*sc,walk:true};
@@ -61,7 +72,7 @@ function geom(dir,frame=null){
 function sil(g){
  const i=g.i;if(silhouettes[i])return silhouettes[i];
  const f=g.f,c=document.createElement('canvas');c.width=f.r[2];c.height=f.r[3];
- const p=c.getContext('2d');p.drawImage(g.walk?walkSheet:sheet,...f.r,0,0,c.width,c.height);p.globalCompositeOperation='source-in';p.fillStyle='#41343a';p.fillRect(0,0,c.width,c.height);return silhouettes[i]=c;
+ const p=c.getContext('2d');p.drawImage(g.atlas||(g.walk?walkSheet:sheet),...f.r,0,0,c.width,c.height);p.globalCompositeOperation='source-in';p.fillStyle='#41343a';p.fillRect(0,0,c.width,c.height);return silhouettes[i]=c;
 }
 function shadow(ctx,x,y,dir,day,m,frame=null){
  const g=geom(dir,frame),sun=H3.Terrain.sun(day);
@@ -76,7 +87,7 @@ function shadow(ctx,x,y,dir,day,m,frame=null){
 function draw(ctx,x,y,dir,color,frame=null){
  const g=geom(dir,frame);ctx.save();ctx.translate(x,y);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  if(g.flip)ctx.scale(-1,1);
- ctx.drawImage(g.walk?walkSheet:sheet,...g.f.r,-g.ax,-g.ay,g.w,g.h);ctx.restore();
+ ctx.drawImage(g.atlas||(g.walk?walkSheet:sheet),...g.f.r,-g.ax,-g.ay,g.w,g.h);ctx.restore();
  // Small ownership mark, separate from the character illustration.
  ctx.save();ctx.fillStyle=color;ctx.strokeStyle='#4b3b2b';ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x,y+5,2.1,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
 }
