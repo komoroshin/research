@@ -373,7 +373,8 @@
       paintBase(ctx, cx, cy);
       const t1 = performance.now();
       ctx.setTransform(RS, 0, 0, RS, -cx * CPX * RS, -cy * CPX * RS);
-      paintDetails(ctx, cx, cy);
+      const lab = !z && H3.TerrainLab && H3.TerrainLab.active(state) && H3.TerrainLab.paint(ctx, map, cx * CH, cy * CH, CH);
+      if (!lab) paintDetails(ctx, cx, cy);
       paintRoads(ctx, cx, cy);
       const t2 = performance.now();
       paintObstacles(ctx, cx, cy);
@@ -415,7 +416,9 @@
       const step = () => { const c = idleQ && idleQ.shift(); if (!c) { idleQ = null; return; } get(c[0], c[1], true); (root.requestIdleCallback || (f => setTimeout(f, 30)))(step); };
       (root.requestIdleCallback || (f => setTimeout(f, 30)))(step);
     }
+    let labReady = false;
     function draw(ctx, x0, y0, x1, y1) {
+      if (!z && H3.TerrainLab && H3.TerrainLab.active(state) && H3.TerrainLab.ready() && !labReady) { labReady = true; chunks.clear(); order.length = 0; stale = null; }
       checkSeason();
       let budget = 1, usedStale = false;
       const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
