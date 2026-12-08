@@ -337,9 +337,10 @@
     }
     return out;
   }
-  function moveCost(state, hero, x, y) {
+  function moveCost(state, hero, x, y, fromX, fromY) {
     const z = hero.z || 0;
     if (!inMap(state, x, y, z)) return Infinity;
+    if(fromX!==undefined&&H3.CityLab&&!H3.CityLab.stepAllowed(state,z,fromX,fromY,x,y))return Infinity;
     const m = lvl(state, z), i = idx(state, x, y, z);
     const o = objAt(state, x, y, z);
     const fort = m.passForts && m.passForts[i];
@@ -381,7 +382,7 @@
     const m = lvl(state, hero.z || 0);
     return H3.Pathfind.dijkstra({
       w: m.w, h: m.h, start: [hero.x, hero.y],
-      cost: (x, y) => moveCost(state, hero, x, y),
+      cost: (x, y, fx, fy) => moveCost(state, hero, x, y, fx, fy),
       terminal: (x, y) => isTerminal(state, hero, x, y),
       through: (x, y) => { const o = objAt(state, x, y, hero.z || 0); return !!(o && H3.Objects.get(o.type).gate); },
     });

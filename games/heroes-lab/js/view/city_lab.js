@@ -30,6 +30,14 @@ function active(st){return st?.settings?.mapData?.name===NAME;}
 function claimed(x,y){return keys.has(x+','+y)||naturalKeys.has(x+','+y);}
 function owns(st,o){return active(st)&&o&&o.type==='town'&&!o.z&&o.x===TX&&o.y===TY&&st.towns[o.townId]?.faction==='factory';}
 function modern(st){return variant===2&&active(st);}
+// The gate and the first bridge cell are a narrow corridor. The second
+// cell is the outer landing: only there can the traveler turn freely.
+function stepAllowed(st,z,fx,fy,tx,ty){
+ if(z||!modern(st))return true;
+ const corridor=(x,y)=>y===TY&&(x===TX||x===TX+1);
+ if(!corridor(fx,fy)&&!corridor(tx,ty))return true;
+ return fy===TY&&ty===TY&&Math.abs(tx-fx)===1&&Math.min(fx,tx)>=TX&&Math.max(fx,tx)<=TX+2;
+}
 function ready(){return image.complete&&image.naturalWidth>0;}
 function makeMap(){
  const d=H3.GroveLab.makeMap(),l=d.levels[0],I=H3.Rules.TERRAIN_INDEX;
@@ -75,5 +83,5 @@ function target(st,x,y){
  return [TX,TY];
 }
 function focus(){return variant===2?[TX-3,TY]:[TX-3,TY+1];}
-H3.CityLab={modern,active,claimed,owns,ready,makeMap,shadow,draw,target,focus,layout,footprint};
+H3.CityLab={stepAllowed,modern,active,claimed,owns,ready,makeMap,shadow,draw,target,focus,layout,footprint};
 })(window);

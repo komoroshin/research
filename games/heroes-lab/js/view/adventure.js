@@ -289,7 +289,7 @@
     const a = V.anim; if (!a || !a.hero || (a.hero.z || 0) !== V.layer) return;
     const h = a.hero, [hx, hy] = heroDrawPos(h), m = S.lvl(V.state, V.layer);
     const tx = U.clamp(Math.round(hx), 0, m.w - 1), ty = U.clamp(Math.round(hy), 0, m.h - 1);
-    const x = hx * TILE + 16, y = hy * TILE + 30, P = painterOf(V.layer);
+    const x = hx * TILE + 16, y = hy * TILE + heroGround(), P = painterOf(V.layer);
     // зимой по сугробам на траве — те же отпечатки копыт, что в тундре
     const tr = R.TERRAINS[m.terrain[ty * m.w + tx]], snowy = P.snowAt && P.snowAt(x, y - 2) > 0.5;
     H3.MapPaint.Live.follow(h.id, x, y, ts, { terrain: snowy ? 'snow' : tr, shore: h.boat ? 0 : P.sdf(x, y - 2), boat: !!h.boat, cls: 'hero_' + h.cls, z: V.layer });

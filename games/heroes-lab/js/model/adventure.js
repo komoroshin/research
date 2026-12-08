@@ -21,7 +21,7 @@
     let stop = null;
     if (hero.inTown) { const t = state.towns[hero.inTown]; if (t && t.visiting === hero.id) t.visiting = null; hero.inTown = null; }
     for (const [x, y] of path) {
-      const cost = S.moveCost(state, hero, x, y);
+      const cost = S.moveCost(state, hero, x, y, hero.x, hero.y);
       if (!(cost < Infinity)) break;
       if (hero.move <= 0) { stop = { kind: 'nomove' }; break; }
       const dx = Math.abs(x - hero.x), dy = Math.abs(y - hero.y);
