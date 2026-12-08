@@ -1,12 +1,22 @@
 (function(root){
 'use strict';
 const H3=root.H3,NAME='Лаборатория: Вольные мастерские',T=32;
-const image=new Image();image.src='assets/towns/factory-city-v1.webp';
+const variant=new URLSearchParams(location.search).get('cityart')==='2'?2:1;
+const image=new Image();image.src='assets/towns/factory-city-v'+variant+'.webp';
 // Image anchor at the outer end of the entry bridge. The city grows left and behind it.
-const W=260,H=W*1024/1536,AX=W*1400/1536,AY=H*940/1024;
+const W=260,H=W*1024/1536,AX=variant===2?W*1280/1536+Math.SQRT1_2*16:W*1400/1536,AY=variant===2?H*920/1024-.42*16:H*940/1024;
 const TX=12,TY=17;
 // Approximate ground plan, not the tall sprite silhouette. The standard town footprint is preserved.
-const footprint=[[-2,-1],[-1,-1],[0,-1],[1,-1],[-5,0],[-4,0],[-3,0],[-2,0],[-1,0],[0,0],[1,0],[-6,1],[-5,1],[-4,1],[-3,1],[-2,1],[-1,1],[-7,2],[-6,2],[-5,2],[-4,2],[-3,2],[-2,2],[-7,3],[-6,3],[-5,3],[-4,3],[-3,3],[-2,3],[-5,4],[-4,4]];
+const oldFootprint=[[-2,-1],[-1,-1],[0,-1],[1,-1],[-5,0],[-4,0],[-3,0],[-2,0],[-1,0],[0,0],[1,0],[-6,1],[-5,1],[-4,1],[-3,1],[-2,1],[-1,1],[-7,2],[-6,2],[-5,2],[-4,2],[-3,2],[-2,2],[-7,3],[-6,3],[-5,3],[-4,3],[-3,3],[-2,3],[-5,4],[-4,4]];
+// Sample the projected moat perimeter in the new drawing, with the original engine's town cells included.
+const newFootprint=[];
+for(let dy=-9;dy<=5;dy++)for(let dx=-9;dx<=4;dx++){
+ const px=(Math.SQRT1_2*(dx*32-dy*32+16)+AX)*1536/W;
+ const py=(.42*(dx*32+dy*32-16)+AY)*1024/H;
+ if(((px-765)/725)**2+((py-650)/310)**2<=1)newFootprint.push([dx,dy]);
+}
+for(const p of [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0]])if(!newFootprint.some(([x,y])=>x===p[0]&&y===p[1]))newFootprint.push(p);
+const footprint=variant===2?newFootprint.filter(([x,y])=>x!==0||y!==1):oldFootprint;
 const keys=new Set(footprint.map(([dx,dy])=>(TX+dx)+','+(TY+dy)));
 const plant=(i,x,y,w,c=[],flip=false)=>({i,x,y,w,c,flip});
 const layout=[plant(2,4,19,108,[[0,0],[0,-1]],true),plant(1,6,23,82,[[0,0]]),plant(0,10,23,72,[[0,0]],true),plant(0,15,16,72,[[0,0]]),plant(3,14,20,28),plant(4,11,22,26),plant(3,8,22,30),plant(5,16,21,54,[[0,0]],true),plant(4,14,16,26)];
@@ -25,7 +35,7 @@ function makeMap(){
  l.road.fill(0);
  for(const [dx,dy] of footprint){const x=TX+dx,y=TY+dy;l.obs[y*d.w+x]=2;l.terrain[y*d.w+x]=I.grass;}
  for(const o of layout)for(const [dx,dy] of o.c)l.obs[(o.y+dy)*d.w+o.x+dx]=2;
- for(const [x,y] of [[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19],[12,19],[12,20],[12,21],[13,22],[14,22],[15,22]])if(!claimed(x,y))l.road[y*d.w+x]=1;
+ for(const [x,y] of (variant===2?[[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19]]:[[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19],[12,19],[12,20],[12,21],[13,22],[14,22],[15,22]]))if(!claimed(x,y))l.road[y*d.w+x]=1;
  return d;
 }
 function geom(o){return {x:o.x*T+16,y:o.y*T+32};}
@@ -35,7 +45,7 @@ function shadow(ctx,o,day,m){
  const {x,y}=geom(o),sun=H3.Terrain.sun(day);
  ctx.save();H3.ProjectionLab.upright(ctx,m,x,y);
  // A broad, soft contact shadow under the visible city base, not its bounding rectangle.
- ctx.save();ctx.translate(x-AX*.47,y-23);ctx.scale(1,.38);
+ ctx.save();ctx.translate(x-AX*.47,y-(variant===2?32:23));ctx.scale(1,variant===2?.52:.38);
  const rad=W*.46,g=ctx.createRadialGradient(0,0,0,0,0,rad);
  g.addColorStop(0,'rgba(49,39,35,.49)');g.addColorStop(.7,'rgba(49,39,35,.23)');g.addColorStop(1,'rgba(49,39,35,0)');
  ctx.fillStyle=g;ctx.fillRect(-rad,-rad,2*rad,2*rad);ctx.restore();
@@ -51,7 +61,7 @@ function draw(ctx,st,o){
  ctx.drawImage(image,x-AX,y-AY,W,H);
  const tw=st.towns[o.townId],color=tw.owner>=0?st.players[tw.owner].color:'#999';
  // A small banner on the gate, rather than a giant old sprite flag on the roof.
- ctx.translate(x-36,y-27);ctx.strokeStyle='#67523f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(0,-8);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(8,-6);ctx.lineTo(8,0);ctx.lineTo(0,-2);ctx.closePath();ctx.fill();
+ ctx.translate(x-(variant===2?29:36),y-(variant===2?38:27));ctx.strokeStyle='#67523f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(0,-8);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(8,-6);ctx.lineTo(8,0);ctx.lineTo(0,-2);ctx.closePath();ctx.fill();
  ctx.restore();return true;
 }
 function target(st,x,y){
