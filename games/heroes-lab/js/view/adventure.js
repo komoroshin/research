@@ -169,6 +169,7 @@
     const G = H3.Game, st = V.state;
     const hero = S.heroAt(st, x, y, V.layer), town = S.townAt(st, x, y, V.layer);
     const me = st.turn;
+    if(town&&town.owner===me&&H3.CityLab&&H3.CityLab.exterior(st)&&town.x===14&&town.y===17&&G.selected()?.inTown===town.id){V.pending=null;V.path=null;G.openTown(town);return;}
     // клик по своему герою: по выбранному — его экран; по соседнему своему — маршрут к нему
     // (второй тап ведёт и открывает встречу героев с обменом армией); по дальнему — выбрать
     if (hero && hero.owner === me && !(G.selected() && G.selected().id === hero.id && V.pending && V.pending[0] === x && V.pending[1] === y)) {

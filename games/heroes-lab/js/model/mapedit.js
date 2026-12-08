@@ -171,7 +171,7 @@
     state.objects[obj.id] = obj;
     m.objAt[obj.y * m.w + obj.x] = obj.id;
     m.obs[obj.y * m.w + obj.x] = 0;
-    const fp = O.get(obj.type).footprint;
+    const fp = H3.CityLab&&H3.CityLab.outsideTown(state,obj)?null:O.get(obj.type).footprint;
     if (fp) for (const [dx, dy] of fp) { const i = (obj.y + dy) * m.w + obj.x + dx; if (i >= 0 && i < m.obs.length) m.obs[i] = 0; }
     return obj;
   }
@@ -243,9 +243,9 @@
       const o = state.objects[id];
       if ((o.z || 0) !== z) continue;
       m.block[o.y * w + o.x] = 1;
-      const fp = O.get(o.type).footprint;
+      const fp = H3.CityLab&&H3.CityLab.outsideTown(state,o)?null:O.get(o.type).footprint;
       if (fp) for (const [dx, dy] of fp) m.block[(o.y + dy) * w + o.x + dx] = 1;
-      if(!z&&H3.CityLab&&H3.CityLab.modern(state)&&H3.CityLab.owns(state,o)){m.block[o.y*w+o.x+1]=0;m.block[(o.y+1)*w+o.x]=1;}
+      if(!z&&H3.CityLab&&H3.CityLab.modern(state)&&!H3.CityLab.outsideTown(state,o)&&H3.CityLab.owns(state,o)){m.block[o.y*w+o.x+1]=0;m.block[(o.y+1)*w+o.x]=1;}
     }
   }
 

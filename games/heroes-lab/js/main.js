@@ -6,7 +6,7 @@
   'use strict';
   const H3 = root.H3 || (root.H3 = {});
   const U = H3.U, R = H3.Rules, S = H3.State, A = H3.Adventure, C = H3.Creatures, F = H3.Factions, HE = H3.Heroes, O = H3.Objects, AR = H3.Artifacts, SK = H3.Skills, SP = H3.Spells, UI = H3.UI, Sp = H3.Sprites, AV = H3.AdvView, BV = H3.BattleView, TV = H3.TownView, HV = H3.HeroView, Bt = H3.Battle;
-  const VERSION = '4.4-lab.17';
+  const VERSION = '4.4-lab.18';
   /* Пауза: PAUSED = true убирает с первой страницы все кнопки — партию из интерфейса не запустить.
      Включая обратно, не забудь поднять версию здесь, в sw.js и в index.html: иначе телефон отдаст старый кеш.
      Отладочные прогоны не ломаются и на паузе: ?dev=1 открывает обычное меню (скрипты в dev/ его дописывают). */
@@ -453,6 +453,7 @@
         // подарок особой постройки за первый визит показываем до окна города
         const g = st.lastGift; st.lastGift = null;
         if (g) { H3.Audio.play('levelup'); await UI.alert(g.name, '<p>' + UI.esc(g.text) + '</p>'); }
+        if(H3.CityLab&&H3.CityLab.exterior(st)){AV.V.path=null;AV.V.pending=null;}
         await openTown(stop.town);
       }
       return;
