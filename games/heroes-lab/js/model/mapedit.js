@@ -245,6 +245,7 @@
       m.block[o.y * w + o.x] = 1;
       const fp = O.get(o.type).footprint;
       if (fp) for (const [dx, dy] of fp) m.block[(o.y + dy) * w + o.x + dx] = 1;
+      if(!z&&H3.CityLab&&H3.CityLab.modern(state)&&H3.CityLab.owns(state,o)){m.block[o.y*w+o.x+1]=0;m.block[(o.y+1)*w+o.x]=1;}
     }
   }
 

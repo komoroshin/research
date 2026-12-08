@@ -4,7 +4,7 @@ const H3=root.H3,NAME='Лаборатория: Вольные мастерски
 const variant=new URLSearchParams(location.search).get('cityart')==='2'?2:1;
 const image=new Image();image.src='assets/towns/factory-city-v'+variant+'.webp';
 // Image anchor at the outer end of the entry bridge. The city grows left and behind it.
-const W=260,H=W*1024/1536,AX=variant===2?W*1280/1536+Math.SQRT1_2*16:W*1400/1536,AY=variant===2?H*920/1024-.42*16:H*940/1024;
+const W=260,H=W*1024/1536,AX=variant===2?W*1145/1536-Math.SQRT1_2*16:W*1400/1536,AY=variant===2?H*815/1024+.42*16:H*940/1024;
 const TX=12,TY=17;
 // Approximate ground plan, not the tall sprite silhouette. The standard town footprint is preserved.
 const oldFootprint=[[-2,-1],[-1,-1],[0,-1],[1,-1],[-5,0],[-4,0],[-3,0],[-2,0],[-1,0],[0,0],[1,0],[-6,1],[-5,1],[-4,1],[-3,1],[-2,1],[-1,1],[-7,2],[-6,2],[-5,2],[-4,2],[-3,2],[-2,2],[-7,3],[-6,3],[-5,3],[-4,3],[-3,3],[-2,3],[-5,4],[-4,4]];
@@ -16,7 +16,12 @@ for(let dy=-9;dy<=5;dy++)for(let dx=-9;dx<=4;dx++){
  if(((px-765)/725)**2+((py-650)/310)**2<=1)newFootprint.push([dx,dy]);
 }
 for(const p of [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0]])if(!newFootprint.some(([x,y])=>x===p[0]&&y===p[1]))newFootprint.push(p);
-const footprint=variant===2?newFootprint.filter(([x,y])=>x!==0||y!==1):oldFootprint;
+const footprint=variant===2?newFootprint.filter(([x,y])=>!(x===0&&y===1)&&!(x===1&&y===0)):oldFootprint;
+// The gate opens along +x (screen southeast). Block the other neighbouring cells.
+if(variant===2)for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+ if((x===1&&y===0)||(x===0&&y===1))continue;
+ if(!footprint.some(p=>p[0]===x&&p[1]===y))footprint.push([x,y]);
+}
 const keys=new Set(footprint.map(([dx,dy])=>(TX+dx)+','+(TY+dy)));
 const plant=(i,x,y,w,c=[],flip=false)=>({i,x,y,w,c,flip});
 const layout=[plant(2,4,19,108,[[0,0],[0,-1]],true),plant(1,6,23,82,[[0,0]]),plant(0,10,23,72,[[0,0]],true),plant(0,15,16,72,[[0,0]]),plant(3,14,20,28),plant(4,11,22,26),plant(3,8,22,30),plant(5,16,21,54,[[0,0]],true),plant(4,14,16,26)];
@@ -24,6 +29,7 @@ const naturalKeys=new Set(layout.flatMap(o=>o.c.map(([dx,dy])=>(o.x+dx)+','+(o.y
 function active(st){return st?.settings?.mapData?.name===NAME;}
 function claimed(x,y){return keys.has(x+','+y)||naturalKeys.has(x+','+y);}
 function owns(st,o){return active(st)&&o&&o.type==='town'&&!o.z&&o.x===TX&&o.y===TY&&st.towns[o.townId]?.faction==='factory';}
+function modern(st){return variant===2&&active(st);}
 function ready(){return image.complete&&image.naturalWidth>0;}
 function makeMap(){
  const d=H3.GroveLab.makeMap(),l=d.levels[0],I=H3.Rules.TERRAIN_INDEX;
@@ -35,7 +41,7 @@ function makeMap(){
  l.road.fill(0);
  for(const [dx,dy] of footprint){const x=TX+dx,y=TY+dy;l.obs[y*d.w+x]=2;l.terrain[y*d.w+x]=I.grass;}
  for(const o of layout)for(const [dx,dy] of o.c)l.obs[(o.y+dy)*d.w+o.x+dx]=2;
- for(const [x,y] of (variant===2?[[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19]]:[[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19],[12,19],[12,20],[12,21],[13,22],[14,22],[15,22]]))if(!claimed(x,y))l.road[y*d.w+x]=1;
+ for(const [x,y] of (variant===2?[[13,17],[14,17],[15,17],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19]]:[[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],[18,18],[19,19],[20,19],[21,19],[22,19],[23,19],[24,19],[12,19],[12,20],[12,21],[13,22],[14,22],[15,22]]))if(!claimed(x,y))l.road[y*d.w+x]=1;
  return d;
 }
 function geom(o){return {x:o.x*T+16,y:o.y*T+32};}
@@ -68,6 +74,6 @@ function target(st,x,y){
  if(!active(st)||!keys.has(x+','+y))return null;
  return [TX,TY];
 }
-function focus(){return [TX-3,TY+1];}
-H3.CityLab={active,claimed,owns,ready,makeMap,shadow,draw,target,focus,layout,footprint};
+function focus(){return variant===2?[TX-3,TY]:[TX-3,TY+1];}
+H3.CityLab={modern,active,claimed,owns,ready,makeMap,shadow,draw,target,focus,layout,footprint};
 })(window);

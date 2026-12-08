@@ -32,11 +32,16 @@
   const snowfall = st => { const se = seasonOf(st); return !!se && se.snow > 0 && (se.id === 'winter' || se.snow >= 0.3); };
   const weatherName = st => { const w = weatherOf(st); return w === 'rain' && snowfall(st) ? 'Снегопад' : WEATHER[w].name; };
 
+  const touchPoints=new Map();let pinch=null,pinchUsed=false;
+  const modernCity=()=>!V.layer&&H3.CityLab&&H3.CityLab.modern(V.state);
+  const heroGround=()=>modernCity()?16:30;
+  function pinchInfo(){const [a,b]=[...touchPoints.values()];const r=V.canvas.getBoundingClientRect();return {x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,d:Math.hypot(a.x-b.x,a.y-b.y)};}
+  function startPinch(){const p=pinchInfo();pinch={d:Math.max(1,p.d),z:V.cam.z,wx:V.cam.x+p.x/V.cam.z,wy:V.cam.y+p.y/V.cam.z};pinchUsed=true;V.drag=null;clearTimeout(V.tipTimer);}
   function init() {
     V.canvas = UI.$('#mapCanvas'); V.ctx = V.canvas.getContext('2d'); V.mini = UI.$('#minimap');
     window.addEventListener('resize', resize);
     const c = V.canvas;
-    c.addEventListener('pointerdown', onDown); c.addEventListener('pointermove', onMove); c.addEventListener('pointerup', onUp); c.addEventListener('pointercancel', () => { V.drag = null; });
+    c.addEventListener('pointerdown', onDown); c.addEventListener('pointermove', onMove); c.addEventListener('pointerup', onUp); c.addEventListener('pointercancel', e => { V.drag = null;touchPoints.delete(e.pointerId);pinch=null;if(!touchPoints.size)pinchUsed=false;clearTimeout(V.tipTimer); });
     c.addEventListener('pointerleave', () => { V.hover = null; if (!isTouch()) { V.path = null; } UI.hideTip(); V.dirty = true; });
     c.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1 : -1, e.offsetX, e.offsetY); }, { passive: false });
     c.addEventListener('contextmenu', e => { e.preventDefault(); const t = tileAt(e.offsetX, e.offsetY); if (t) showInfo(t[0], t[1]); });
@@ -53,7 +58,8 @@
     clampCam(); V.dirty = true;
   }
   function setState(state) {
-    V.trackedCastle = null; V.state = state; V.layer = 0; V.mapCanvas = [null, null]; V.painter = [null, null]; V.miniCanvas = document.createElement('canvas');
+    V.trackedCastle = null; V.state = state; V.layer = 0;
+    if(modernCity()){const q=Number(new URLSearchParams(location.search).get('zoom'));V.cam.z=[.9,1,1.2,1.5].includes(q)?q:1;} V.mapCanvas = [null, null]; V.painter = [null, null]; V.miniCanvas = document.createElement('canvas');
     if (V.miniOpen === undefined) toggleMini(window.innerWidth >= 900);
     V.pf = null; V.pfHero = null; V.path = null; V.pending = null; V.anim = null;
     V.fx = H3.Fx.scene(); V.water = [null, null];
@@ -104,7 +110,7 @@
   function pads() { const t = UI.$('#hudTop'), b = UI.$('#hudBottom'); return { top: t ? t.offsetHeight : 0, bottom: b ? b.offsetHeight : 0 }; }
   function centerOn(tx, ty) { const p = pads(),[px,py]=project((tx+.5)*TILE,(ty+.5)*TILE); V.cam.x = px - V.w / V.cam.z / 2; V.cam.y = py - (V.h - p.top - p.bottom) / V.cam.z / 2 - p.top / V.cam.z; clampCam(); V.dirty = true; }
   function zoomAt(dir, px, py) {
-    const levels = [1, 1.5, 2, 3]; let i = levels.indexOf(V.cam.z); if (i < 0) i = 1;
+    const levels = modernCity()?[.75,.9,1,1.2,1.5,2,3]:[1,1.5,2,3]; let i = levels.reduce((best,z,j)=>Math.abs(z-V.cam.z)<Math.abs(levels[best]-V.cam.z)?j:best,0);
     i = U.clamp(i + dir, 0, levels.length - 1); const nz = levels[i]; if (nz === V.cam.z) return;
     const wx = V.cam.x + px / V.cam.z, wy = V.cam.y + py / V.cam.z;
     V.cam.z = nz; V.cam.x = wx - px / nz; V.cam.y = wy - py / nz; clampCam(); V.dirty = true;
@@ -119,12 +125,21 @@
   /* ---------- ввод ---------- */
   function onDown(e) {
     V.lastPointerType = e.pointerType;
+    if(modernCity()&&e.pointerType==='touch'){
+      touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});V.canvas.setPointerCapture(e.pointerId);
+      if(touchPoints.size>=2){startPinch();return;}if(pinchUsed)return;
+    }
     V.drag = { x: e.clientX, y: e.clientY, cx: V.cam.x, cy: V.cam.y, moved: false, t: Date.now() };
     V.canvas.setPointerCapture(e.pointerId);
     if (e.pointerType === 'touch') { clearTimeout(V.tipTimer); V.tipTimer = setTimeout(() => { const t = tileAt(e.offsetX, e.offsetY); if (t && V.drag && !V.drag.moved) { V.drag.long = true; showInfo(t[0], t[1]); } }, 550); }
   }
   function onMove(e) {
     V.lastPointerType = e.pointerType;
+    if(touchPoints.has(e.pointerId)){touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pinch&&touchPoints.size>=2){const p=pinchInfo(),nz=U.clamp(pinch.z*p.d/pinch.d,.75,2.5);
+        V.cam.z=nz;V.cam.x=pinch.wx-p.x/nz;V.cam.y=pinch.wy-p.y/nz;clampCam();V.dirty=true;return;}
+      if(pinchUsed)return;
+    }
     if (V.drag && e.buttons) {
       const dx = e.clientX - V.drag.x, dy = e.clientY - V.drag.y;
       if (Math.abs(dx) > 6 || Math.abs(dy) > 6) V.drag.moved = true;
@@ -141,6 +156,7 @@
   }
   function onUp(e) {
     clearTimeout(V.tipTimer);
+    touchPoints.delete(e.pointerId);if(pinchUsed){pinch=null;V.drag=null;if(!touchPoints.size)pinchUsed=false;return;}
     const d = V.drag; V.drag = null;
     if (!d || d.moved || d.long) return;
     if (e.button === 2) return;
@@ -327,14 +343,14 @@
     V.view = { x0, y0, x1, y1 };
     // выделение героя
     const sel = H3.Game.selected();
-    if (sel && !sel.dead && (sel.z || 0) === V.layer) { const [hx, hy] = heroDrawPos(sel); ctx.strokeStyle = 'rgba(241,207,116,' + (0.6 + 0.3 * Math.sin(ts / 200)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(hx * TILE + 16, hy * TILE + 26, 13, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    if (sel && !sel.dead && (sel.z || 0) === V.layer) { const [hx, hy] = heroDrawPos(sel); ctx.strokeStyle = 'rgba(241,207,116,' + (0.6 + 0.3 * Math.sin(ts / 200)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(hx * TILE + 16, hy * TILE + (modernCity()?16:26), 13, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
     // объекты и герои по рядам
     const items = [];
     for (const id in st.objects) { const o = st.objects[id]; if ((o.z || 0) !== V.layer) continue; if (!(H3.CityLab&&H3.CityLab.owns(st,o)) && (o.x < x0 - 2 || o.x > x1 + 2 || o.y < y0 || o.y > y1 + 2)) continue; if (!vis[o.y * m.w + o.x]) continue; items.push({ y: o.y, x: o.x, o }); }
     for (const id in st.heroes) { const h = st.heroes[id]; if (h.dead || (h.z || 0) !== V.layer) continue; if (h.owner !== me && vis[h.y * m.w + h.x] !== 2) continue; if (h.inTown && h.owner !== me) continue; const [px, py] = heroDrawPos(h); if (px < x0 - 1 || px > x1 + 1 || py < y0 - 1 || py > y1 + 1) continue; items.push({ y: py + 0.01, x: px, h, px, py }); }
     if (!V.layer && H3.ReliefLab && H3.ReliefLab.active(st)) H3.ReliefLab.collect(items, m, vis, x0, y0, x1, y1);
     if (!V.layer && H3.GroveLab && H3.GroveLab.active(st)) H3.GroveLab.collect(items,m,vis,x0,y0,x1,y1,H3.CityLab&&H3.CityLab.active(st)?H3.CityLab.layout:[]);
-    const depth=it=>project(it.x*TILE+16,it.y*TILE+30)[1];
+    const depth=it=>project(it.x*TILE+16,it.y*TILE+(it.h?heroGround():30))[1];
     items.sort((a,b)=>angled?depth(a)-depth(b):a.y-b.y);
     // тени отдельным проходом: иначе тень переднего объекта ложилась бы на уже нарисованного соседа
     for (const it of items) {
@@ -342,12 +358,12 @@
       if (it.relief) { H3.ReliefLab.shadow(ctx,it.relief,st.day); continue; }
       if (it.o && H3.CityLab && H3.CityLab.owns(st,it.o)&&H3.CityLab.ready()) { H3.CityLab.shadow(ctx,it.o,st.day,pm); continue; }
       if (it.o) { const sp = objSprite(st, it.o); if (sp) castShadow(ctx, sp.name, sp.x, sp.y, 1); }
-      else if(H3.RiderLab&&H3.RiderLab.active(st,V.layer,it.h)){const R=H3.RiderLab,dir=R.facing(it.h,V.anim,pm);R.shadow(ctx,it.px*TILE+16,it.py*TILE+30,dir,st.day,pm,R.walkFrame(it.h,V.anim,pm,dir));}
+      else if(H3.RiderLab&&H3.RiderLab.active(st,V.layer,it.h)){const R=H3.RiderLab,dir=R.facing(it.h,V.anim,pm);R.shadow(ctx,it.px*TILE+16,it.py*TILE+heroGround(),dir,st.day,pm,R.walkFrame(it.h,V.anim,pm,dir));}
       else if (!it.h.boat) castShadow(ctx, 'hero_' + it.h.cls, it.px * TILE + 16, it.py * TILE + 30, 1, it.h.facing === 'l');
     }
     for (const it of items) {
       if(angled){ctx.save();const a=it.grove||it.relief||it.o||it.h;
-        PL.upright(ctx,pm,(it.h?it.px:a.x)*TILE+16,(it.h?it.py:a.y)*TILE+(it.grove?27:it.relief?30:it.h?30:32));
+        PL.upright(ctx,pm,(it.h?it.px:a.x)*TILE+16,(it.h?it.py:a.y)*TILE+(it.grove?27:it.relief?30:it.h?heroGround():32));
       }
       if (it.grove) H3.GroveLab.draw(ctx,it.grove);
       else if (it.relief) H3.ReliefLab.draw(ctx,it.relief);
@@ -797,7 +813,7 @@
   }
   function drawHero(ctx, st, h, px, py, ts) {
     const color = st.players[h.owner].color;
-    const x = px * TILE + 16, y = py * TILE + 30;
+    const x = px * TILE + 16, y = py * TILE + heroGround();
     if(H3.RiderLab&&H3.RiderLab.active(st,V.layer,h)){const R=H3.RiderLab,m=matrix(),dir=R.facing(h,V.anim,m);R.draw(ctx,x,y,dir,color,R.walkFrame(h,V.anim,m,dir));return;}
     const walking = !!(V.anim && V.anim.hero.id === h.id);
     const ao = { t: ts, phase: An.phaseOf(h.id), dir: h.facing === 'l' ? -1 : 1, moving: walking, key: h.id, rate: An.rateOf('hero_' + h.cls) };

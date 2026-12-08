@@ -401,7 +401,7 @@
   function computeVisibility(state, pid) {
     for (const vis of state.players[pid].vis) for (let i = 0; i < vis.length; i++) if (vis[i] === 2) vis[i] = 1;
     for (const h of heroesOf(state, pid)) reveal(state, pid, h.x, h.y, heroSight(h), 2, h.z || 0);
-    for (const t of townsOf(state, pid)) reveal(state, pid, t.x, t.y, 7, 2, t.z || 0);
+    for (const t of townsOf(state, pid)) reveal(state, pid, t.x, t.y, H3.CityLab&&H3.CityLab.modern(state)&&t.x===12&&t.y===17?12:7, 2, t.z || 0);
     for (const id in state.objects) { const o = state.objects[id]; if ((o.type === 'mine' || o.type === 'dwelling') && o.owner === pid) reveal(state, pid, o.x, o.y, 3, 2, o.z || 0); }
   }
   function visible(state, pid, x, y, z) { return inMap(state, x, y, z) ? state.players[pid].vis[z || 0][idx(state, x, y, z)] : 0; }
