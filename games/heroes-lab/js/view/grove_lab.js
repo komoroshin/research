@@ -22,7 +22,7 @@ const layout=[
 const q=Number(new URLSearchParams(location.search).get('flora')),scale=[0.8,1,1.25].includes(q)?q:1;
 const keys=new Set(layout.flatMap(o=>o.c.map(([dx,dy])=>(o.x+dx)+','+(o.y+dy))));
 const claimed=(x,y)=>keys.has(x+','+y);
-function active(st){return !!(st.settings&&st.settings.mapData&&st.settings.mapData.name===NAME);}
+function active(st){return !!(st.settings&&st.settings.mapData&&(st.settings.mapData.name===NAME||(H3.CityLab&&H3.CityLab.active(st))));}
 function makeMap(){
  const d=H3.DreadnoughtPilot.makeMap(),I=H3.Rules.TERRAIN_INDEX;
  d.name=NAME;d.desc='Рисованная долина: роща, скальный проход и фабрика. Исследуйте дорогу и перекрытия объектов.';
@@ -37,8 +37,8 @@ function makeMap(){
  for(const [x,y] of [[5,6],[5,7],[6,7],[7,7],[8,7],[8,8],[9,8],[10,8],[11,8],[12,8],[13,8],[14,9],[15,10],[16,10],[17,11]])if(!claimed(x,y))l.road[y*d.w+x]=1;
  return d;
 }
-function collect(items,m,vis,x0,y0,x1,y1){
- for(const o of layout){
+function collect(items,m,vis,x0,y0,x1,y1,extra=[]){
+ for(const o of [...layout,...extra]){
  if(o.x<x0-5||o.x>x1+5||o.y<y0-1||o.y>y1+7)continue;
  if(!vis[o.y*m.w+o.x]&&!o.c.some(([dx,dy])=>vis[(o.y+dy)*m.w+o.x+dx]))continue;
  if(o.rock)items.push({y:o.y+0.005,x:o.x,relief:o});

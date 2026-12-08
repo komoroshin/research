@@ -7,7 +7,7 @@ const seSheet=new Image();seSheet.src='assets/heroes/rider-walk-se-v1.webp';
 const neSheet=new Image();neSheet.src='assets/heroes/rider-walk-ne-v1.webp';
 const sSheet=new Image();sSheet.src='assets/heroes/rider-walk-s-v1.webp';
 const nSheet=new Image();nSheet.src='assets/heroes/rider-walk-n-v1.webp';
-const walkEnabled=()=>q.get('walk')==='1';
+const walkEnabled=()=>q.get('walk')==='1'||q.get('city')==='1';
 // Atlas rectangles and manually estimated ground centres (mean of hoof positions).
 const frames=[
  {r:[2,2,154,376],ax:77,ay:333},
@@ -16,9 +16,9 @@ const frames=[
  {r:[980,2,278,376],ax:135,ay:325},
  {r:[1262,2,167,373],ax:84,ay:332}
 ];
-const size=Number(q.get('rscale')), k=[.10,.12,.145].includes(size)?size:.12;
+const size=Number(q.get('rscale')), k=[.10,.12,.145].includes(size)?size:q.get('city')==='1'?.145:.12;
 const last=new WeakMap(), silhouettes=[];
-function enabled(st,layer){return q.get('rider')==='1'&&!layer&&!!(H3.GroveLab&&H3.GroveLab.active(st||{}));}
+function enabled(st,layer){return (q.get('rider')==='1'||(H3.CityLab&&H3.CityLab.active(st)))&&!layer&&!!(H3.GroveLab&&H3.GroveLab.active(st||{}));}
 function ready(){return sheet.complete&&sheet.naturalWidth>0;}
 function active(st,layer,h){return enabled(st,layer)&&!h.boat&&ready();}
 function direction(m,dx,dy){

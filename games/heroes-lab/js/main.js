@@ -6,7 +6,7 @@
   'use strict';
   const H3 = root.H3 || (root.H3 = {});
   const U = H3.U, R = H3.Rules, S = H3.State, A = H3.Adventure, C = H3.Creatures, F = H3.Factions, HE = H3.Heroes, O = H3.Objects, AR = H3.Artifacts, SK = H3.Skills, SP = H3.Spells, UI = H3.UI, Sp = H3.Sprites, AV = H3.AdvView, BV = H3.BattleView, TV = H3.TownView, HV = H3.HeroView, Bt = H3.Battle;
-  const VERSION = '4.4-lab.13';
+  const VERSION = '4.4-lab.14';
   /* Пауза: PAUSED = true убирает с первой страницы все кнопки — партию из интерфейса не запустить.
      Включая обратно, не забудь поднять версию здесь, в sw.js и в index.html: иначе телефон отдаст старый кеш.
      Отладочные прогоны не ломаются и на паузе: ?dev=1 открывает обычное меню (скрипты в dev/ его дописывают). */
@@ -284,13 +284,14 @@
     const render = () => {
       const all = H3.Editor.list();
       const ids = Object.keys(all).sort((a, b) => all[b].updated - all[a].updated);
-      let html = '<div class="small muted" style="margin-bottom:8px">Карты, нарисованные в редакторе. Хранятся в этом браузере.</div><button class="big" id="dreadPilot">Лаборатория: дредноут</button><button class="big" id="terrainPilot">Лаборатория: новая земля</button><button class="big" id="reliefPilot">Лаборатория: рельеф</button><button class="big" id="grovePilot">Лаборатория: роща и фабрика</button>';
+      let html = '<div class="small muted" style="margin-bottom:8px">Карты, нарисованные в редакторе. Хранятся в этом браузере.</div><button class="big" id="dreadPilot">Лаборатория: дредноут</button><button class="big" id="terrainPilot">Лаборатория: новая земля</button><button class="big" id="reliefPilot">Лаборатория: рельеф</button><button class="big" id="grovePilot">Лаборатория: роща и фабрика</button><button class="big" id="cityPilot">Лаборатория: Вольные мастерские</button>';
       if (!ids.length) html += '<div class="parch small">Пока пусто. Создайте карту — или вставьте чужую через «Импорт».</div>';
       html += '<div class="camp">' + ids.map(id => '<div class="campsc open"><div class="row sp"><b>' + UI.esc(all[id].name) + '</b>'
         + '<span class="small muted">' + all[id].w + '×' + all[id].h + ' · игроков ' + all[id].players + '</span></div>'
         + '<div class="mrow"><button class="primary" data-play="' + id + '">Играть</button><button data-edit="' + id + '">Изменить</button>'
         + '<button class="danger" data-del="' + id + '">Удалить</button></div></div>').join('') + '</div>';
       sh.body.innerHTML = html;
+      sh.body.querySelector('#cityPilot').onclick = () => playCustom(H3.CityLab.makeMap());
       sh.body.querySelector('#grovePilot').onclick = () => playCustom(H3.GroveLab.makeMap());
       sh.body.querySelector('#reliefPilot').onclick = () => playCustom(H3.ReliefLab.makeMap());
       sh.body.querySelector('#terrainPilot').onclick = () => playCustom(H3.TerrainLab.makeMap());
@@ -403,7 +404,7 @@
     AV.setState(st); showScreen('adv');
     const p = st.players[st.turn];
     const h = S.heroesOf(st, p.id)[0];
-    if (h) { selectHero(h.id); AV.centerOn(h.x, h.y); } else refresh(false);
+    if (h) { selectHero(h.id); if(st.day===1&&H3.CityLab&&H3.CityLab.active(st))AV.centerOn(...H3.CityLab.focus());else AV.centerOn(h.x, h.y); } else refresh(false);
     if (st.winner !== null) { gameOver(); return; }
     save('auto');
     let intro = null;
@@ -837,6 +838,7 @@
     window.addEventListener('pagehide', onHide);
     menu();
     const q = new URLSearchParams(location.search);
+    if (q.get('city') === '1') { playCustom(H3.CityLab.makeMap()); return; }
     if (q.get('grove') === '1') { playCustom(H3.GroveLab.makeMap()); return; }
     if (q.get('relief') === '1') { playCustom(H3.ReliefLab.makeMap()); return; }
     if (q.get('terrain') === '1') { playCustom(H3.TerrainLab.makeMap()); return; }

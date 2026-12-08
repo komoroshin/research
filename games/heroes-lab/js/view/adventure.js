@@ -111,7 +111,9 @@
   }
   function tileAt(px, py) {
     const [wx,wy]=unproject(V.cam.x+px/V.cam.z,V.cam.y+py/V.cam.z);const x=Math.floor(wx/TILE),y=Math.floor(wy/TILE);
-    return S.inMap(V.state, x, y, V.layer) ? [x, y] : null;
+    if(!S.inMap(V.state,x,y,V.layer))return null;
+    if(!V.layer&&H3.CityLab){const target=H3.CityLab.target(V.state,x,y);if(target)return target;}
+    return [x,y];
   }
 
   /* ---------- ввод ---------- */
@@ -328,16 +330,17 @@
     if (sel && !sel.dead && (sel.z || 0) === V.layer) { const [hx, hy] = heroDrawPos(sel); ctx.strokeStyle = 'rgba(241,207,116,' + (0.6 + 0.3 * Math.sin(ts / 200)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(hx * TILE + 16, hy * TILE + 26, 13, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
     // объекты и герои по рядам
     const items = [];
-    for (const id in st.objects) { const o = st.objects[id]; if ((o.z || 0) !== V.layer) continue; if (o.x < x0 - 2 || o.x > x1 + 2 || o.y < y0 || o.y > y1 + 2) continue; if (!vis[o.y * m.w + o.x]) continue; items.push({ y: o.y, x: o.x, o }); }
+    for (const id in st.objects) { const o = st.objects[id]; if ((o.z || 0) !== V.layer) continue; if (!(H3.CityLab&&H3.CityLab.owns(st,o)) && (o.x < x0 - 2 || o.x > x1 + 2 || o.y < y0 || o.y > y1 + 2)) continue; if (!vis[o.y * m.w + o.x]) continue; items.push({ y: o.y, x: o.x, o }); }
     for (const id in st.heroes) { const h = st.heroes[id]; if (h.dead || (h.z || 0) !== V.layer) continue; if (h.owner !== me && vis[h.y * m.w + h.x] !== 2) continue; if (h.inTown && h.owner !== me) continue; const [px, py] = heroDrawPos(h); if (px < x0 - 1 || px > x1 + 1 || py < y0 - 1 || py > y1 + 1) continue; items.push({ y: py + 0.01, x: px, h, px, py }); }
     if (!V.layer && H3.ReliefLab && H3.ReliefLab.active(st)) H3.ReliefLab.collect(items, m, vis, x0, y0, x1, y1);
-    if (!V.layer && H3.GroveLab && H3.GroveLab.active(st)) H3.GroveLab.collect(items,m,vis,x0,y0,x1,y1);
+    if (!V.layer && H3.GroveLab && H3.GroveLab.active(st)) H3.GroveLab.collect(items,m,vis,x0,y0,x1,y1,H3.CityLab&&H3.CityLab.active(st)?H3.CityLab.layout:[]);
     const depth=it=>project(it.x*TILE+16,it.y*TILE+30)[1];
     items.sort((a,b)=>angled?depth(a)-depth(b):a.y-b.y);
     // тени отдельным проходом: иначе тень переднего объекта ложилась бы на уже нарисованного соседа
     for (const it of items) {
       if (it.grove) { H3.GroveLab.shadow(ctx,it.grove,st.day); continue; }
       if (it.relief) { H3.ReliefLab.shadow(ctx,it.relief,st.day); continue; }
+      if (it.o && H3.CityLab && H3.CityLab.owns(st,it.o)&&H3.CityLab.ready()) { H3.CityLab.shadow(ctx,it.o,st.day,pm); continue; }
       if (it.o) { const sp = objSprite(st, it.o); if (sp) castShadow(ctx, sp.name, sp.x, sp.y, 1); }
       else if(H3.RiderLab&&H3.RiderLab.active(st,V.layer,it.h)){const R=H3.RiderLab,dir=R.facing(it.h,V.anim,pm);R.shadow(ctx,it.px*TILE+16,it.py*TILE+30,dir,st.day,pm,R.walkFrame(it.h,V.anim,pm,dir));}
       else if (!it.h.boat) castShadow(ctx, 'hero_' + it.h.cls, it.px * TILE + 16, it.py * TILE + 30, 1, it.h.facing === 'l');
@@ -571,6 +574,7 @@
     const px = o.x * TILE + 16, py = o.y * TILE + 32;
     const t = O.get(o.type);
     if (o.type === 'town') {
+      if(H3.CityLab&&H3.CityLab.owns(st,o)&&H3.CityLab.draw(ctx,st,o))return;
       const tw = st.towns[o.townId], name = townSprite(tw), M = H3.Vec && H3.Vec.meta(name);
       Sp.draw(ctx, name, px, py - 2, 1);
       // флажок владельца — на макушке главного здания ступени (древко 12 точек вниз от верха)
@@ -773,7 +777,7 @@
     const flick = 0.85 + 0.15 * Math.sin(ts / 170);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const it of items) {
-      const o = it.o; if (!o) continue;
+      const o = it.o; if (!o || (H3.CityLab&&H3.CityLab.owns(st,o)&&H3.CityLab.ready())) continue;
       let spots = null;
       const px = o.x * TILE + 16, py = o.y * TILE + 32;
       if (o.type === 'town') { const TM = H3.Vec && H3.Vec.meta(townSprite(st.towns[o.townId])); spots = TM && TM.m.lights ? TM.m.lights.map(p => metaAt(TM, px, py - 2, p)) : [[px - 12, py - 26], [px + 10, py - 30], [px - 2, py - 18], [px + 16, py - 14]]; }

@@ -355,6 +355,7 @@
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
         const obs = map.obs[y * map.w + x]; if (!obs) continue;
+        if (!z && H3.CityLab && H3.CityLab.active(state) && H3.CityLab.claimed(x,y)) continue;
         if (!z && ((H3.ReliefLab && H3.ReliefLab.active(state) && H3.ReliefLab.claimed(x,y)) || (H3.GroveLab && H3.GroveLab.active(state) && H3.GroveLab.claimed(x,y)))) continue;
         const sp0 = H3.Terrain.obstacleSprite(T[map.terrain[y * map.w + x]], obs, x, y); if (!sp0) continue;
         // дерево по сезону: осенью желтеет и облетает, зимой в снегу, весной цветёт (H3.Season.tree)
