@@ -58,6 +58,26 @@ function makeMap(){
  return d;
 }
 function geom(o){const shift=variant===2&&o.x===VX?VX-TX:0;return {x:o.x*T+16,y:o.y*T+32,ax:AX+shift*T*Math.SQRT1_2,ay:AY+shift*T*.42};}
+// Depth belongs to the architecture, not the exterior tile used by the game logic.
+function depthAnchor(o){return [(variant===2?TX:o.x)*T+16,o.y*T+30];}
+// The external dirt apron and its low border rocks belong to the ground
+// pass. Keep the bridge, gate, walls and all tall architecture in the sprite.
+// Coordinates in the original 1536 x 1024 atlas. Both passes use the same
+// polygon, so their geometry cannot drift apart when the camera zooms.
+const apron=[[1080,927],[1208,928],[1357,898],[1422,873],[1536,868],[1536,1024],[1080,1024]];
+function apronPath(ctx,g){
+ for(let i=0;i<apron.length;i++){const [u,v]=apron[i],x=g.x-g.ax+u*W/1536,y=g.y-g.ay+v*H/1024;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ ctx.closePath();
+}
+function hasGround(st,o){return variant===2&&owns(st,o)&&ready();}
+function drawGround(ctx,st,o,m){
+ if(!hasGround(st,o))return false;
+ const g=geom(o);
+ ctx.save();H3.ProjectionLab.upright(ctx,m,g.x,g.y);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.beginPath();apronPath(ctx,g);ctx.clip();
+ ctx.drawImage(image,g.x-g.ax,g.y-g.ay,W,H);ctx.restore();return true;
+}
 let silhouette=null;
 function shadow(ctx,o,day,m){
  if(!ready())return;
@@ -76,8 +96,11 @@ function shadow(ctx,o,day,m){
 }
 function draw(ctx,st,o){
  if(!ready())return false;
- const {x,y,ax,ay}=geom(o);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const g=geom(o),{x,y,ax,ay}=g;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.save();
+ if(hasGround(st,o)){ctx.beginPath();ctx.rect(x-ax-1,y-ay-1,W+2,H+2);apronPath(ctx,g);ctx.clip('evenodd');}
  ctx.drawImage(image,x-ax,y-ay,W,H);
+ ctx.restore();
  const tw=st.towns[o.townId],color=tw.owner>=0?st.players[tw.owner].color:'#999';
  // A small banner on the gate, rather than a giant old sprite flag on the roof.
  ctx.translate(x-(variant===2?29:36)-(ax-AX),y-(variant===2?38:27)-(ay-AY));ctx.strokeStyle='#67523f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(0,-8);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(8,-6);ctx.lineTo(8,0);ctx.lineTo(0,-2);ctx.closePath();ctx.fill();
@@ -88,5 +111,5 @@ function target(st,x,y){
  return [exterior(st)?VX:TX,TY];
 }
 function focus(){return variant===2?[TX-3,TY]:[TX-3,TY+1];}
-H3.CityLab={exterior,outsideTown,stepAllowed,modern,active,claimed,owns,ready,makeMap,shadow,draw,target,focus,layout,footprint};
+H3.CityLab={depthAnchor,hasGround,drawGround,exterior,outsideTown,stepAllowed,modern,active,claimed,owns,ready,makeMap,shadow,draw,target,focus,layout,footprint};
 })(window);

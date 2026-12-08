@@ -340,6 +340,10 @@
       trailFollow(ts);
       LV.drawGround(ctx, ts, V.layer, x0, y0, x1, y1);
     } else drawWater(ctx, m, vis, x0, y0, x1, y1, ts);
+    // Low city approach art is part of the ground, before shadows and units.
+    if(!V.layer&&H3.CityLab&&H3.CityLab.active(st)){
+      for(const o of Object.values(st.objects))if(!o.z&&vis[o.y*m.w+o.x]&&H3.CityLab.hasGround(st,o))H3.CityLab.drawGround(ctx,st,o,pm);
+    }
     drawCloudShadows(ctx, st, ts, x0, y0, x1, y1);
     V.view = { x0, y0, x1, y1 };
     // выделение героя
@@ -351,7 +355,10 @@
     for (const id in st.heroes) { const h = st.heroes[id]; if (h.dead || (h.z || 0) !== V.layer) continue; if (h.owner !== me && vis[h.y * m.w + h.x] !== 2) continue; if (h.inTown && h.owner !== me) continue; const [px, py] = heroDrawPos(h); if (px < x0 - 1 || px > x1 + 1 || py < y0 - 1 || py > y1 + 1) continue; items.push({ y: py + 0.01, x: px, h, px, py }); }
     if (!V.layer && H3.ReliefLab && H3.ReliefLab.active(st)) H3.ReliefLab.collect(items, m, vis, x0, y0, x1, y1);
     if (!V.layer && H3.GroveLab && H3.GroveLab.active(st)) H3.GroveLab.collect(items,m,vis,x0,y0,x1,y1,H3.CityLab&&H3.CityLab.active(st)?H3.CityLab.layout:[]);
-    const depth=it=>project(it.x*TILE+16,it.y*TILE+(it.h?heroGround():30))[1];
+    const depth=it=>{
+      if(it.o&&H3.CityLab&&H3.CityLab.modern(st)&&H3.CityLab.owns(st,it.o)&&H3.CityLab.ready())return project(...H3.CityLab.depthAnchor(it.o))[1];
+      return project(it.x*TILE+16,it.y*TILE+(it.h?heroGround():30))[1];
+    };
     items.sort((a,b)=>angled?depth(a)-depth(b):a.y-b.y);
     // тени отдельным проходом: иначе тень переднего объекта ложилась бы на уже нарисованного соседа
     for (const it of items) {
