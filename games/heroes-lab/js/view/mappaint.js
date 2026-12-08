@@ -377,7 +377,7 @@
       ctx.setTransform(RS, 0, 0, RS, -cx * CPX * RS, -cy * CPX * RS);
       const lab = !z && H3.TerrainLab && H3.TerrainLab.active(state) && H3.TerrainLab.paint(ctx, map, cx * CH, cy * CH, CH, !!(H3.GroveLab && H3.GroveLab.active(state)));
       if (!lab) paintDetails(ctx, cx, cy);
-      paintRoads(ctx, cx, cy);
+      if(H3.RoadLab&&H3.RoadLab.active(state,z))H3.RoadLab.paint(ctx,map,cx,cy,CH,RS,seed,SE,tAt);else paintRoads(ctx, cx, cy);
       const t2 = performance.now();
       paintObstacles(ctx, cx, cy);
       pf.n++; pf.base += t1 - t0; pf.det += t2 - t1; pf.obs += performance.now() - t2;   // замер сборки: земля / детали и дороги / препятствия
