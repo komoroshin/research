@@ -277,6 +277,8 @@
   const BY_ID = Object.create(null);
   LIST.forEach(c => { BY_ID[c.id] = c; });
   MACHINES.forEach(c => { BY_ID[c.id] = c; });
+  // External dwelling pilot only; deliberately excluded from LIST (towns/random generation).
+  BY_ID.dreadnought = { id: 'dreadnought', name: 'Дредноут', faction: 'factory', tier: 7, upg: false, att: 21, def: 22, dmg: [30, 45], hp: 200, speed: 6, growth: 1, cost: { gold: 3200, crystal: 1 }, ab: [NL, 'large'] };
 
   /** Способность есть? */
   function hasAb(c, code) { return c.ab.some(a => a === code || a.startsWith(code + ':')); }

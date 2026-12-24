@@ -284,13 +284,14 @@
     const render = () => {
       const all = H3.Editor.list();
       const ids = Object.keys(all).sort((a, b) => all[b].updated - all[a].updated);
-      let html = '<div class="small muted" style="margin-bottom:8px">Карты, нарисованные в редакторе. Хранятся в этом браузере.</div>';
+      let html = '<div class="small muted" style="margin-bottom:8px">Карты, нарисованные в редакторе. Хранятся в этом браузере.</div><button class="big" id="dreadPilot">Лаборатория: дредноут</button>';
       if (!ids.length) html += '<div class="parch small">Пока пусто. Создайте карту — или вставьте чужую через «Импорт».</div>';
       html += '<div class="camp">' + ids.map(id => '<div class="campsc open"><div class="row sp"><b>' + UI.esc(all[id].name) + '</b>'
         + '<span class="small muted">' + all[id].w + '×' + all[id].h + ' · игроков ' + all[id].players + '</span></div>'
         + '<div class="mrow"><button class="primary" data-play="' + id + '">Играть</button><button data-edit="' + id + '">Изменить</button>'
         + '<button class="danger" data-del="' + id + '">Удалить</button></div></div>').join('') + '</div>';
       sh.body.innerHTML = html;
+      sh.body.querySelector('#dreadPilot').onclick = () => playCustom(H3.DreadnoughtPilot.makeMap());
       sh.setFoot('<button class="big primary" id="mapNew">Создать карту</button><button class="big" id="mapImp">Импорт</button>');
       sh.body.querySelectorAll('[data-play]').forEach(b => { b.onclick = () => { const doc = H3.Editor.loadMap(b.dataset.play); if (doc) playCustom(doc); }; });
       sh.body.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => { const doc = H3.Editor.loadMap(b.dataset.edit); if (doc) H3.Editor.open(doc, b.dataset.edit, mapsForm); }; });

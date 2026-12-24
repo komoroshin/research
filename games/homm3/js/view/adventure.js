@@ -188,7 +188,7 @@
       else if (obj.type === 'monster') { const c = C.get(obj.cid); const sel = H3.Game.selected(); let s = (obj.boss ? '<b class="red">Хозяин земель:</b> ' : '') + '<b>' + UI.esc(c.name) + '</b> — ' + (sel && R.skillLvl(sel, 'scouting') ? obj.n : UI.countWord(obj.n).toLowerCase()); if (sel) { const k = R.armyPower(sel.army, sel) / Math.max(1, H3.Adventure.monsterPower(obj)); s += '<br>' + (k >= 3 ? 'гораздо слабее вас' : k >= 1.5 ? 'слабее вас' : k >= 0.8 ? 'примерно равны' : k >= 0.4 ? 'сильнее вас' : 'гораздо сильнее вас'); } parts.push(s); }
       else if (obj.type === 'resource') parts.push('<b>' + UI.esc(O.RES_NAMES[obj.res]) + '</b>');
       else if (obj.type === 'artifact') parts.push('<b>' + UI.esc(AR.get(obj.art).name) + '</b><br><span class="muted">' + UI.esc(AR.get(obj.art).desc) + '</span>');
-      else if (obj.type === 'dwelling') { const c = C.get(obj.cid); parts.push('<b>Жилище: ' + UI.esc(c.name) + '</b>' + (obj.owner === st.turn ? ' — доступно ' + obj.avail : '')); }
+      else if (obj.type === 'dwelling') { const c = C.get(obj.cid); parts.push('<b>' + (obj.cid === 'dreadnought' ? 'Фабрика дредноутов' : 'Жилище: ' + UI.esc(c.name)) + '</b>' + (obj.owner === st.turn ? ' — доступно ' + obj.avail : '')); }
       else if (!t.obstacle) { let s = '<b>' + UI.esc(t.name) + '</b>'; const qd = H3.Quest.describe(obj); if (qd) s += '<br><span class="muted">' + UI.esc(qd) + '</span>'; else if (t.desc) s += '<br><span class="muted">' + UI.esc(t.desc) + '</span>'; const sel = H3.Game.selected(); if (sel && obj.visited && obj.visited['h' + sel.id]) s += '<br><i>уже посещали</i>'; parts.push(s); }
       else parts.push('<b>' + UI.esc(t.name) + '</b>');
     }
@@ -208,7 +208,7 @@
   function showInfo(x, y) {
     const st = V.state; const obj = S.objAt(st, x, y, V.layer), hero = S.heroAt(st, x, y, V.layer);
     if (obj && obj.type === 'monster') { const c = C.get(obj.cid); UI.modal({ title: c.name, html: UI.creatureCard(c, '<div class="small">На карте: ' + UI.countWord(obj.n) + (H3.Game.selected() && R.skillLvl(H3.Game.selected(), 'scouting') ? ' (' + obj.n + ')' : '') + '</div>') }); return; }
-    if (obj && obj.type === 'dwelling') { UI.modal({ title: O.get('dwelling').name, html: UI.creatureCard(C.get(obj.cid)) }); return; }
+    if (obj && obj.type === 'dwelling') { UI.modal({ title: obj.cid === 'dreadnought' ? 'Фабрика дредноутов' : O.get('dwelling').name, html: UI.creatureCard(C.get(obj.cid)) }); return; }
     if (hero && hero.owner !== st.turn) { UI.modal({ title: hero.name, html: '<div class="row top">' + UI.heroPortrait(hero, 3) + '<div><b class="w">' + UI.esc(H3.Heroes.getClass(hero.cls).name) + '</b> ' + hero.level + ' ур.<br>' + UI.esc(st.players[hero.owner].name) + '<br>Сила армии: ' + powerWord(R.armyPower(hero.army, hero)) + '</div></div>' + UI.armyHtml(hero.army) }); return; }
     const html = describe(x, y); if (html) UI.modal({ title: 'Клетка', html });
   }
@@ -550,7 +550,7 @@
       return;
     }
     if (o.type === 'mine') { drawMine(ctx, st, o, px, py, ts); return; }
-    if (o.type === 'dwelling') { const dn = dwellSprite(o), DM = H3.Vec && H3.Vec.meta(dn); Sp.draw(ctx, dn, px, py, 1); if (o.owner >= 0) { const [fx_, fy] = DM && DM.m.flag ? metaAt(DM, px, py, DM.m.flag) : [px + 12, py - 19]; drawFlag(ctx, fx_, fy - 9, st.players[o.owner].color, true); } An.draw(ctx, o.cid, px - 10, py - 2, 0.5, false, creatureIdle(o.cid, o.id, ts)); return; }
+    if (o.type === 'dwelling') { const dn = dwellSprite(o), DM = H3.Vec && H3.Vec.meta(dn); const custom = o.cid === 'dreadnought' && H3.DreadnoughtArt && H3.DreadnoughtArt.foundry(ctx, px, py); if (!custom) Sp.draw(ctx, dn, px, py, 1); if (o.owner >= 0) { const [fx_, fy] = DM && DM.m.flag ? metaAt(DM, px, py, DM.m.flag) : [px + 12, py - 19]; drawFlag(ctx, fx_, fy - 9, st.players[o.owner].color, true); } if (!custom) An.draw(ctx, o.cid, px - 10, py - 2, 0.5, false, creatureIdle(o.cid, o.id, ts)); return; }
     if (o.type === 'monster' && o.boss) {   // хозяин земель из кампании: крупнее, в багровом ореоле
       const k = 0.5 + 0.5 * Math.sin(ts / 520 + o.id);
       ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * k;

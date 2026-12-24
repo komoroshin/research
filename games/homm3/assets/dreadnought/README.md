@@ -1,0 +1,2 @@
+# Dreadnought pilot
+Source: approved Heroes_Dreadnought_Codex_Kit_v1 in private Drive. Original PNGs unchanged. Runtime WebP atlases: frame 192x192, 4 columns, anchor (91.25,172), facing right, 7 clips including unused pulse. Map art from foundry_256.png. No city roster changes. Launch via Свои карты → Лаборатория: дредноут. Temporary stats 21/22, 30–45 damage, 200 HP, speed 6, weekly 1, 3200 gold + 1 crystal. Visual timing and mobile scale provisional. Test: node games/homm3/test/run.js and node games/homm3/test/dreadnought.js.
